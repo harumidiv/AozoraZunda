@@ -73,7 +73,8 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
             // ノードは addToWorld で地図に直接置いたもの（地図の座標 = シーン座標）
             guard let follow else { return }
             let position = follow.node.position
-            rect.origin = CGPoint(x: position.x - rect.width / 2, y: position.y - rect.height + 3)
+            // 足元を中心にした範囲にして、前後左右どこからでも話しかけられるようにする
+            rect.origin = CGPoint(x: position.x - rect.width / 2, y: position.y - rect.height / 2)
             anchor = CGPoint(x: position.x, y: position.y + follow.anchorRise)
         }
 
@@ -85,7 +86,8 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         /// 前の範囲のほかに、相手の上下左右どこに立っても話しかけられる範囲
         var aroundTarget: CGRect {
             let target = target
-            return CGRect(x: target.x - 22, y: target.y - 20, width: 44, height: 40)
+            // 横に並んで立ったとき（足元どうしが 1 マスくらい離れる）にも、余裕をもって届く幅にする
+            return CGRect(x: target.x - 26, y: target.y - 20, width: 52, height: 40)
         }
     }
     private var isSetUp = false
@@ -239,6 +241,29 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
             interactable: interactable,
             anchor: point(column: anchor.column, row: anchor.row)
         ))
+    }
+
+    /// 家具の辺
+    enum FurnitureSide: CaseIterable {
+        case top, left, right, bottom
+    }
+
+    /// 家具（障害物と同じマス座標の範囲）のまわりに、調べられる範囲を付ける。
+    /// 手前だけでなく、奥や左右に立っても調べられるようにする。吹き出しは anchor に出す
+    func addZones(around column: CGFloat, row: CGFloat, width: CGFloat, height: CGFloat,
+                  sides: [FurnitureSide] = [.top, .left, .right],
+                  interactable: Interactable, anchor: (column: CGFloat, row: CGFloat)) {
+        // 家具に触れて立ったときの足元が入るくらいの厚み
+        let reach: CGFloat = 1.0
+        for side in sides {
+            let rect: (column: CGFloat, row: CGFloat, width: CGFloat, height: CGFloat) = switch side {
+            case .top: (column - 0.2, row - reach, width + 0.4, reach + 0.2)
+            case .bottom: (column - 0.2, row + height - 0.2, width + 0.4, reach + 0.2)
+            case .left: (column - reach, row - 0.2, reach + 0.2, height + 0.4)
+            case .right: (column + width - 0.2, row - 0.2, reach + 0.2, height + 0.4)
+            }
+            addZone(column: rect.column, row: rect.row, width: rect.width, height: rect.height, interactable: interactable, anchor: anchor)
+        }
     }
 
     /// 地図の上を動くノード（歩き回るキャラクター）の足元に、一緒に動く調べられる範囲を付ける。

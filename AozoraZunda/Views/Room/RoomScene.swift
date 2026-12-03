@@ -96,25 +96,30 @@ final class RoomScene: WalkScene<RoomInteractable> {
         addObstacle(column: 1.5, row: 2, width: 2, height: 1)
         addZone(
             column: 1.25, row: 2.9, width: 2.5, height: 1.2,
-            interactable: .shelf(bookCount: shelfBooks.count), anchor: (2.5, 0.4)
+            interactable: .shelf(bookCount: shelfBooks.count), anchor: (2.5, 1.3)
         )
+        addZones(around: 1.5, row: 2, width: 2, height: 1, sides: [.right],
+                 interactable: .shelf(bookCount: shelfBooks.count), anchor: (2.5, 1.3))
 
         // 机と椅子
         place("table", column: 8, row: 1.4)
         place("chair", column: 8.5, row: 2.6)
         addObstacle(column: 8, row: 2.4, width: 2, height: 0.6)
         addZone(column: 7.75, row: 3.4, width: 2.5, height: 1.2, interactable: .desk, anchor: (9, 0.9))
+        addZones(around: 8, row: 2.4, width: 2, height: 0.6, sides: [.left], interactable: .desk, anchor: (9, 0.9))
 
         // ベッド
         place("bed", column: 9, row: 5)
         addObstacle(column: 9, row: 5.6, width: 2, height: 2.4)
         addZone(column: 7.4, row: 5.4, width: 1.6, height: 2.6, interactable: .bed, anchor: (10, 4.4))
+        addZones(around: 9, row: 5.6, width: 2, height: 2.4, sides: [.top, .bottom], interactable: .bed, anchor: (10, 4.4))
 
         // テレビ（画面がちらちら光って、何か流れているように見せる）
         let tv = place("tv_0", column: 1.2, row: 4.6)
         tv.run(.repeatForever(.animate(with: [Self.texture("tv_0"), Self.texture("tv_1")], timePerFrame: 0.6)))
         addObstacle(column: 1.2, row: 5.6, width: 2, height: 1)
         addZone(column: 1, row: 6.5, width: 2.5, height: 1.1, interactable: .tv, anchor: (2.2, 4.2))
+        addZones(around: 1.2, row: 5.6, width: 2, height: 1, sides: [.top, .right], interactable: .tv, anchor: (2.2, 4.2))
 
         // 観葉植物
         place("plant", column: 1, row: 7.6)

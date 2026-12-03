@@ -133,19 +133,23 @@ final class NekoScene: WalkScene<NekoInteractable> {
         addToWorld(master)
         addObstacle(column: 2, row: 2.6, width: 2, height: 0.7)
         addZone(column: 1.5, row: 3.4, width: 3, height: 1.4, interactable: .master, anchor: (3, 1.2))
+        addZones(around: 2, row: 2.6, width: 2, height: 0.7, interactable: .master, anchor: (3, 1.2))
 
         // 茶の間: ちゃぶ台と火鉢
         place("neko_table", column: 7.5, row: 2.4)
         addObstacle(column: 7.5, row: 3.0, width: 2, height: 0.7)
         addZone(column: 7.25, row: 3.9, width: 2.5, height: 1.2, interactable: .table, anchor: (8.5, 1.9))
+        addZones(around: 7.5, row: 3.0, width: 2, height: 0.7, interactable: .table, anchor: (8.5, 1.9))
         place("neko_brazier", column: 10.3, row: 3.6)
         addObstacle(column: 10.4, row: 4.1, width: 0.8, height: 0.5)
         addZone(column: 9.8, row: 4.7, width: 2, height: 1.3, interactable: .brazier, anchor: (10.8, 3.0))
+        addZones(around: 10.4, row: 4.1, width: 0.8, height: 0.5, interactable: .brazier, anchor: (10.8, 3.0))
 
         // 台所: かまど・御櫃・雑煮の椀
         place("neko_kamado", column: 14.5, row: 0.8)
         addObstacle(column: 14.5, row: 1.8, width: 2, height: 1)
         addZone(column: 14.25, row: 2.8, width: 2.5, height: 1, interactable: .kamado, anchor: (15.5, 0.4))
+        addZones(around: 14.5, row: 1.8, width: 2, height: 1, sides: [.left, .right], interactable: .kamado, anchor: (15.5, 0.4))
         place("neko_rice_tub", column: 13.1, row: 2.6)
         addObstacle(column: 13.2, row: 3.1, width: 0.8, height: 0.5)
         place("neko_zouni", column: 14.6, row: 5.0)
