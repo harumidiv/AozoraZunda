@@ -96,7 +96,7 @@ struct FinaleEvents {
     }
 
     private func opening() async {
-        await runner.chapterTitle("終章", "最後まで読むのだ")
+        await runner.chapterTitle("終章", "最後まで読むのだ", keyArt: "keyart_finale")
         await runner.blackOut(false, duration: 1.0)
         await runner.say(.fumi, "いらっしゃい、ずんだもんちゃん。……約束どおり、話すわね")
         await runner.say(.fumi, "わたしはね、生きていたころ、小さな図書室の司書だったの")

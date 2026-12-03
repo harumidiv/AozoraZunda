@@ -66,7 +66,7 @@ struct Chapter2Events {
     }
 
     private func opening() async {
-        await runner.chapterTitle("第2章", "書き込みは、その人の足あとなのだ")
+        await runner.chapterTitle("第2章", "書き込みは、その人の足あとなのだ", keyArt: "keyart_chapter2")
         await runner.blackOut(false, duration: 1.0)
         await runner.say(.fumi, "いらっしゃい、ずんだもんちゃん。今夜のお客さんは……ちょっと小さいわね")
         await runner.say(.zunda, "閲覧机の上に、猫がいるのだ。……透けてるのだ")

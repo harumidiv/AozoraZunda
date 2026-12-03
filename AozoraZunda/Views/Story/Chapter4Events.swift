@@ -102,7 +102,7 @@ struct Chapter4Events {
     }
 
     private func opening() async {
-        await runner.chapterTitle("第4章", "声に出すと、もっと楽しいのだ")
+        await runner.chapterTitle("第4章", "声に出すと、もっと楽しいのだ", keyArt: "keyart_chapter4")
         await runner.blackOut(false, duration: 1.0)
         await runner.say(.taichi, "腹へったー！ ……あ、来た来た！ おフミさーん、来たよー！")
         await runner.say(.zunda, "な、なんなのだ。閲覧机で大きな声を出したらだめなのだ")

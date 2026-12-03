@@ -49,7 +49,7 @@ struct PrologueEvents {
     private func opening() async {
         await runner.narrate("その夜は、ひどい雨だったのだ。")
         await runner.narrate("雨宿りのつもりで飛び込んだのは、\n見たことのない図書館だったのだ。")
-        await runner.chapterTitle("序章", "字を見ると眠いのだ")
+        await runner.chapterTitle("序章", "字を見ると眠いのだ", keyArt: "keyart_prologue")
         await runner.blackOut(false, duration: 1.2)
 
         await runner.say(.zunda, "……真っ暗なのだ。誰もいないのだ？")
