@@ -89,6 +89,8 @@ private struct MessageBox: View {
     let proceed: (Int) -> Void
 
     @State private var shown = 0
+    /// 選択肢を出してすぐは押せないようにする（文字送りの連打で、うっかり選ばないように）
+    @State private var choicesReady = false
 
     private var isFinished: Bool { shown >= text.count }
 
@@ -120,7 +122,12 @@ private struct MessageBox: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(!choicesReady)
                         }
+                    }
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        choicesReady = true
                     }
                 }
             }
