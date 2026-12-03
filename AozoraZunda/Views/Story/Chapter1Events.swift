@@ -74,7 +74,7 @@ struct Chapter1Events {
     }
 
     private func opening() async {
-        await runner.chapterTitle("第1章", "続きが気になるのだ")
+        await runner.chapterTitle("第1章", "続きが気になるのだ", keyArt: "keyart_chapter1")
         await runner.blackOut(false, duration: 1.0)
         await runner.say(.fumi, "いらっしゃい。……ふふ、来ると思ってたわ")
         await runner.say(.zunda, "雨宿りなのだ。たまたまなのだ")

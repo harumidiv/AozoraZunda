@@ -35,8 +35,8 @@ struct StoryOverlay: View {
             MessageBox(speaker: speaker, text: text, choices: choices) { runner.proceed(choosing: $0) }
         case .narration(let text):
             NarrationView(text: text) { runner.proceed() }
-        case .chapterTitle(let title, let subtitle):
-            ChapterTitleView(title: title, subtitle: subtitle) { runner.proceed() }
+        case .chapterTitle(let title, let subtitle, let keyArt):
+            ChapterTitleView(title: title, subtitle: subtitle, keyArt: keyArt) { runner.proceed() }
         case .itemGet(let item):
             ItemGetView(item: item) { runner.proceed() }
         case .pictureBook(let book):
@@ -89,6 +89,8 @@ private struct MessageBox: View {
     let proceed: (Int) -> Void
 
     @State private var shown = 0
+    /// 選択肢を出してすぐは押せないようにする（文字送りの連打で、うっかり選ばないように）
+    @State private var choicesReady = false
 
     private var isFinished: Bool { shown >= text.count }
 
@@ -120,7 +122,12 @@ private struct MessageBox: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(!choicesReady)
                         }
+                    }
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        choicesReady = true
                     }
                 }
             }
@@ -223,27 +230,71 @@ private struct NarrationView: View {
 private struct ChapterTitleView: View {
     let title: String
     let subtitle: String
+    let keyArt: String?
     let proceed: () -> Void
     @State private var isShown = false
+    @State private var isArtShown = false
+
+    /// アセットにある場合だけキーアートを出す（まだ絵がない章は文字だけ）
+    private var artImage: UIImage? {
+        keyArt.flatMap { UIImage(named: $0) }
+    }
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Text(title)
-                    .font(.pixel(16))
-                    .foregroundStyle(Color(white: 0.7))
-                Text(subtitle)
-                    .font(.pixel(24))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
+        GeometryReader { geometry in
+            VStack(spacing: 28) {
+                if let artImage {
+                    // 横長の絵を、画面の幅（縦は画面の半分ほど）に収まる大きさで切らずに見せる
+                    Image(uiImage: artImage)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: geometry.size.width - 24, maxHeight: geometry.size.height * 0.55)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .shadow(color: .black.opacity(0.6), radius: 16)
+                        .scaleEffect(isArtShown ? 1 : 1.06)
+                        .opacity(isArtShown ? 1 : 0)
+                }
+                VStack(spacing: 18) {
+                    Text(title)
+                        .font(.pixel(16))
+                        .foregroundStyle(Color(white: 0.7))
+                    Text(subtitle)
+                        .font(.pixel(24))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 24)
+                .opacity(isShown ? 1 : 0)
             }
-            .padding(24)
-            .opacity(isShown ? 1 : 0)
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .background {
+            ZStack {
+                Color.black
+                if let artImage {
+                    // 余白には、ぼかした同じ絵を敷く。大きさは画面に合わせて切り取る
+                    Color.clear
+                        .overlay {
+                            Image(uiImage: artImage)
+                                .resizable()
+                                .scaledToFill()
+                                .blur(radius: 24)
+                                .overlay(Color.black.opacity(0.55))
+                        }
+                        .clipped()
+                        .opacity(isArtShown ? 1 : 0)
+                }
+            }
+            .ignoresSafeArea()
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: proceed)
         .task {
+            if artImage != nil {
+                // 絵がふわっと浮かんでから、見出しが出る
+                withAnimation(.easeOut(duration: 2.4)) { isArtShown = true }
+                try? await Task.sleep(for: .seconds(1.0))
+            }
             withAnimation(.easeIn(duration: 1.0)) { isShown = true }
         }
     }

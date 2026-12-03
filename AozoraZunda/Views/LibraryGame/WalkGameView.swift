@@ -43,7 +43,7 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
                 Spacer()
                 HStack {
                     Spacer()
-                    ActionButton(title: focus?.actionTitle ?? "しらべる", isEnabled: focus.map { !$0.triggersOnEnter } ?? false) {
+                    ActionButton(title: focus?.actionTitle ?? "しらべる", isEnabled: focus != nil) {
                         if let focus { interact(with: focus) }
                     }
                     .opacity(isInputEnabled ? 1 : 0)

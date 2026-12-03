@@ -128,8 +128,8 @@ struct StoryScreen: Identifiable {
         case choice(StorySpeaker, String, [String])
         /// 黒い画面に出す地の文
         case narration(String)
-        /// 章の始まり・終わりの見出し
-        case chapterTitle(String, String)
+        /// 章の始まり・終わりの見出し。キーアートのアセット名があれば、見出しと一緒にふわっと出す
+        case chapterTitle(String, String, keyArt: String?)
         /// もちものを手に入れた
         case itemGet(StoryItem)
         /// 絵本を読み聞かせる
@@ -182,8 +182,9 @@ final class StoryRunner {
         _ = await present(.narration(text))
     }
 
-    func chapterTitle(_ title: String, _ subtitle: String) async {
-        _ = await present(.chapterTitle(title, subtitle))
+    /// 章の見出しを出す。`keyArt` にアセット名を渡すと、その絵がアセットにあれば一緒に出す
+    func chapterTitle(_ title: String, _ subtitle: String, keyArt: String? = nil) async {
+        _ = await present(.chapterTitle(title, subtitle, keyArt: keyArt))
     }
 
     func showItemGet(_ item: StoryItem) async {

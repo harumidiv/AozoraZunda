@@ -51,7 +51,7 @@ struct Chapter5Events {
     }
 
     private func opening() async {
-        await runner.chapterTitle("第5章", "消えた本")
+        await runner.chapterTitle("第5章", "消えた本", keyArt: "keyart_chapter5")
         await runner.blackOut(false, duration: 1.0)
         await runner.say(.zunda, "……今夜は、閲覧机に誰もいないのだ")
         await runner.say(.fumi, "そういう夜もあるわ。お客さんがいない夜は、司書はお片づけと、本の手入れ")

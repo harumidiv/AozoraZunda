@@ -92,9 +92,24 @@ struct PictureBookView: View {
         }
     }
 
+    /// ページごとに高さが変わると「まえ / つぎ」が上下に動くので、いちばん大きいページに合わせる
     private var pageView: some View {
-        let current = book.pages[page]
-        return VStack(spacing: 14) {
+        ZStack(alignment: .top) {
+            ForEach(book.pages.indices, id: \.self) { index in
+                pageContent(book.pages[index]).hidden()
+            }
+            pageContent(book.pages[page])
+        }
+        .padding(18)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color(red: 0.97, green: 0.93, blue: 0.82))
+                .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 2).stroke(Color(red: 0.35, green: 0.23, blue: 0.15), lineWidth: 4))
+        )
+    }
+
+    private func pageContent(_ current: PictureBookPage) -> some View {
+        VStack(spacing: 14) {
             if let imageName = current.imageName {
                 Image(imageName)
                     .interpolation(.none)
@@ -108,12 +123,6 @@ struct PictureBookView: View {
                 .foregroundStyle(Color(red: 0.24, green: 0.15, blue: 0.10))
                 .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
         }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 0.97, green: 0.93, blue: 0.82))
-                .overlay(RoundedRectangle(cornerRadius: 4).inset(by: 2).stroke(Color(red: 0.35, green: 0.23, blue: 0.15), lineWidth: 4))
-        )
     }
 
     private func turn(to newPage: Int) {

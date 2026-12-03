@@ -212,6 +212,10 @@ final class YamanekoScene: WalkScene<YamanekoInteractable> {
             column: zoneColumn, row: row + size.height - 0.9, width: 1.6, height: 1.4,
             interactable: .station(station), anchor: (column + size.width / 2, row - 0.6)
         )
+        addZones(
+            around: column + 0.1, row: row + size.height - 0.4, width: size.width - 0.2, height: 0.4, sides: [.top, .bottom],
+            interactable: .station(station), anchor: (column + size.width / 2, row - 0.6)
+        )
     }
 
     private func buildParty() {

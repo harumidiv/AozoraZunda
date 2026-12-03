@@ -183,6 +183,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         place("picture_book_shelf", column: 11.5, row: 9.2)
         addObstacle(column: 11.5, row: 9.9, width: 2, height: 0.8)
         addZone(column: 11.25, row: 10.7, width: 2.5, height: 1.2, interactable: .pictureBookShelf, anchor: (12.5, 8.8))
+        addZones(around: 11.5, row: 9.9, width: 2, height: 0.8, interactable: .pictureBookShelf, anchor: (12.5, 8.8))
     }
 
     /// 部屋全体を夜の色で暗くし、ランプのまわりだけ明るくする
@@ -270,6 +271,8 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         // 第5章から: カウンターの貸出カードの箱を調べられる
         if flags.contains(.chapter4Cleared) {
             addZone(column: 9.6, row: 7.4, width: 1.4, height: 1.0, interactable: .cardBox, anchor: (9.4, 5.9))
+            // カウンターの奥からも。おフミさんの横に立ったときは、おフミさんに話しかけられるよう少し離す
+            addZone(column: 9.3, row: 6.3, width: 1.4, height: 1.4, interactable: .cardBox, anchor: (9.4, 5.9))
         }
         // 第5章: おフミさんに聞いたあと、すみの棚のそばに小さな影があらわれる
         if flags.contains(.chapter5AskedFumi) && flags.contains(.chapter5HeardOfHaru) && !flags.contains(.chapter5SawShadow) {
