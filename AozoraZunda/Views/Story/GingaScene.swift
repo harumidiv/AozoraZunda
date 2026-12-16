@@ -215,7 +215,7 @@ final class GingaScene: WalkScene<GingaInteractable> {
         addToWorld(node)
         passengerNodes[interactable] = node
         let zoneColumn = seat.column == 1 ? 3.0 : 5.8
-        addZone(column: zoneColumn, row: seat.row - 0.1, width: 1.2, height: 1.4, interactable: interactable, anchor: (seat.column + 1, seat.row - 0.6))
+        addZone(column: zoneColumn, row: seat.row - 0.1, width: 1.2, height: 1.4, interactable: interactable, anchor: (seat.column + 1, seat.row - 0.4))
     }
 
     private func addStanding(_ name: String, at spot: (column: CGFloat, row: CGFloat), zone: (column: CGFloat, row: CGFloat, width: CGFloat, height: CGFloat), interactable: GingaInteractable) {
@@ -225,7 +225,7 @@ final class GingaScene: WalkScene<GingaInteractable> {
         node.zPosition = Self.depth(forBaseY: node.position.y)
         addToWorld(node)
         addObstacle(column: spot.column - 0.3, row: spot.row - 0.3, width: 0.6, height: 0.3)
-        addZone(column: zone.column, row: zone.row, width: zone.width, height: zone.height, interactable: interactable, anchor: (spot.column, spot.row - 1.3))
+        addZone(column: zone.column, row: zone.row, width: zone.width, height: zone.height, interactable: interactable, anchor: (spot.column, spot.row - 1.15))
     }
 
     private func buildParty() {

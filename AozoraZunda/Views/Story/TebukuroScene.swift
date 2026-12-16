@@ -109,7 +109,7 @@ final class TebukuroScene: WalkScene<TebukuroInteractable> {
         child.position.x += 16
         child.run(.repeatForever(.sequence([.moveBy(x: 0, y: 2, duration: 0.25), .moveBy(x: 0, y: -2, duration: 0.25), .wait(forDuration: 1.5)])))
         addObstacle(column: 3.5, row: 31.6, width: 1.8, height: 0.4)
-        addZone(column: 3.0, row: 32.0, width: 3.2, height: 1.4, interactable: .foxes, anchor: (4.4, 30.4))
+        addZone(column: 3.0, row: 32.0, width: 3.2, height: 1.4, interactable: .foxes, anchor: (4.4, 31.0))
     }
 
     private func buildField() {
@@ -168,7 +168,7 @@ final class TebukuroScene: WalkScene<TebukuroInteractable> {
         haru.position = point(column: 12.6, row: 7.2)
         haru.zPosition = Self.depth(forBaseY: haru.position.y)
         addObstacle(column: 12.2, row: 6.8, width: 0.8, height: 0.4)
-        addZone(column: 11.4, row: 7.7, width: 1.6, height: 1.3, interactable: .haru, anchor: (12.6, 5.6))
+        addZone(column: 11.4, row: 7.7, width: 1.6, height: 1.3, interactable: .haru, anchor: (12.6, 6.15))
     }
 
     private func setUpHaru(frames: [String]) {

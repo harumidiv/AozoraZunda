@@ -404,7 +404,7 @@ final class MelosScene: WalkScene<MelosInteractable> {
         melos.texture = Self.texture("melos_collapsed")
         melos.position = point(column: 7, row: 28.2)
         melos.zPosition = Self.depth(forBaseY: melos.position.y)
-        addZone(column: 6, row: 28.5, width: 2, height: 1.2, interactable: .melosLying, anchor: (7, 27.2))
+        addZone(column: 6, row: 28.5, width: 2, height: 1.2, interactable: .melosLying, anchor: (7, 27.6))
         clock.isMelosDown = true
     }
 

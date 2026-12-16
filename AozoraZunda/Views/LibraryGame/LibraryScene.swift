@@ -106,7 +106,7 @@ final class LibraryScene: WalkScene<LibraryInteractable> {
         // 受付カウンター
         place("counter", column: 2, row: 14)
         addObstacle(column: 2, row: 14.5, width: 3, height: 1)
-        addZone(column: 1.5, row: 15.4, width: 4, height: 1.8, interactable: .librarian, anchor: (3.5, 12.6))
+        addZone(column: 1.5, row: 15.4, width: 4, height: 1.8, interactable: .librarian, anchor: (3.5, 13.15))
 
         // 閲覧机と椅子
         for row in [CGFloat(13), 16] {

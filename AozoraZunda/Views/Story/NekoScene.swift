@@ -132,8 +132,8 @@ final class NekoScene: WalkScene<NekoInteractable> {
         master.run(.repeatForever(.animate(with: [Self.texture("neko_master_0"), Self.texture("neko_master_1")], timePerFrame: 0.9)))
         addToWorld(master)
         addObstacle(column: 2, row: 2.6, width: 2, height: 0.7)
-        addZone(column: 1.5, row: 3.4, width: 3, height: 1.4, interactable: .master, anchor: (3, 1.2))
-        addZones(around: 2, row: 2.6, width: 2, height: 0.7, interactable: .master, anchor: (3, 1.2))
+        addZone(column: 1.5, row: 3.4, width: 3, height: 1.4, interactable: .master, anchor: (3, 1.9))
+        addZones(around: 2, row: 2.6, width: 2, height: 0.7, interactable: .master, anchor: (3, 1.9))
 
         // 茶の間: ちゃぶ台と火鉢
         place("neko_table", column: 7.5, row: 2.4)
@@ -207,7 +207,7 @@ final class NekoScene: WalkScene<NekoInteractable> {
         mikeko.run(.repeatForever(.animate(with: [Self.texture("mikeko_0"), Self.texture("mikeko_1")], timePerFrame: 0.7)))
         addToWorld(mikeko)
         addObstacle(column: 14.6, row: 16.5, width: 0.8, height: 0.5)
-        addZone(column: 14, row: 15.2, width: 2, height: 1.3, interactable: .mikeko, anchor: (15, 15.8))
+        addZone(column: 14, row: 15.2, width: 2, height: 1.3, interactable: .mikeko, anchor: (15, 16.05))
     }
 
     /// まだ拾っていない書き込みのところを光らせる。最後の火鉢は、ほかの4つを拾ってから

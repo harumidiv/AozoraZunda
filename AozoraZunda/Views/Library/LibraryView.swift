@@ -52,7 +52,7 @@ struct LibraryView: View {
         } else if let task = StoryDayTask.ready(story) {
             return task.readyObjective
         }
-        return "ずんだもんの部屋なのだ。行きたい場所をタップすると歩くのだ。下のドアから町へ出かけられるのだ"
+        return "ずんだもんの部屋なのだ。行きたい場所をタップするか、押したまま指を動かすと歩くのだ。下のドアから町へ出かけられるのだ"
     }
 
     var body: some View {
@@ -204,7 +204,7 @@ struct LibraryView: View {
             case 0: goToNightLibrary()
             case 1: goToLibrary()
             default:
-                await runner.say(.zunda, "行きたい場所をタップするのだ。読んだ本は本棚、つづきは机。下のドアから町に出られるのだ")
+                await runner.say(.zunda, "行きたい場所をタップするか、押したまま指を動かすと歩くのだ。読んだ本は本棚、つづきは机。下のドアから町に出られるのだ")
                 await runner.say(.zunda, "「物語の手帳」を開くと、いつでもあの夜に戻れるのだ")
             }
         }

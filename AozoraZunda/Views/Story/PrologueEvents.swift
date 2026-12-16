@@ -75,7 +75,7 @@ struct PrologueEvents {
         await runner.say(.fumi, "雨がやむまででいいから。ね？")
         await runner.say(.zunda, "……雨がやむまでなのだ。早く終わらせて帰るのだ")
         story.set(.prologueMetFumi)
-        await runner.say(.fumi, "行きたいところをタップすれば歩けるわ。誰かの前に立ったら「はなす」や「しらべる」ね")
+        await runner.say(.fumi, "行きたいところをタップするか、押したまま指を動かせば歩けるわ。誰かの前に立ったら「はなす」や「しらべる」ね")
         await runner.say(.fumi, "さっそくだけど、左の奥で迷子の子が泣いているの。話を聞いてあげて")
     }
 

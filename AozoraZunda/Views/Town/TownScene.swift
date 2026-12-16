@@ -200,8 +200,16 @@ final class TownScene: WalkScene<TownInteractable> {
             addObstacle(column: spot.column - 0.35, row: spot.row - 0.45, width: 0.7, height: 0.45)
             addZone(
                 column: spot.column - 1.25, row: spot.row - 0.2, width: 2.5, height: 1.3,
-                interactable: .person(person), anchor: (spot.column, spot.row - 1.7)
+                interactable: .person(person), anchor: (spot.column, spot.row - 1.15)
             )
+        }
+    }
+
+    override func didSimulatePhysics() {
+        super.didSimulatePhysics()
+        // 話しかけられる距離では同じ場所に吹き出しが出るので、重ならないように印を隠す（会話中も隠したままにする）
+        for (person, mark) in wishMarks {
+            mark.isHidden = focus == .person(person)
         }
     }
 

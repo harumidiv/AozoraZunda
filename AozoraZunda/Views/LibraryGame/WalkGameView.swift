@@ -31,9 +31,8 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
                 }
 
             // SpriteView と同じ範囲に重ねて、タップ位置をそのままシーンのビュー座標として渡す
-            touchLayer
+            WalkTouchLayer(scene: scene, isInputEnabled: isInputEnabled)
                 .ignoresSafeArea()
-                .allowsHitTesting(isInputEnabled)
 
             VStack {
                 MessageWindow(text: focus?.prompt ?? idleMessage)
@@ -98,21 +97,6 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
         }
     }
 
-    /// タップした場所へ歩く。指を置いたまま動かすと、指の位置を追いかける
-    private var touchLayer: some View {
-        Color.clear
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        scene.touchPoint = value.location
-                    }
-                    .onEnded { _ in
-                        scene.touchPoint = nil
-                    }
-            )
-    }
-
     private func interact(with interactable: Interactable) {
         scene.moveInput = .zero
         scene.stopWalking()
@@ -146,6 +130,116 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
             return .handled
         }
         return .ignored
+    }
+}
+
+/// 指での移動操作。タップするとその場所まで歩き、押したまま動かすと、
+/// 触れた場所を中心にした仮想スティックになって、倒した方向へ歩き続ける（離すと止まる）。
+/// 指を動かすたびに画面全体を作り直さないよう、独立したビューにしている
+private struct WalkTouchLayer<Interactable: WalkInteractable>: View {
+    let scene: WalkScene<Interactable>
+    let isInputEnabled: Bool
+
+    private struct Stick {
+        /// スティックの中心
+        var base: CGPoint
+        /// 中心からつまみまでのずれ（画面座標。y は下が正）
+        var offset: CGSize = .zero
+    }
+
+    @State private var stick: Stick?
+    /// 会話などで移動を止められたあと、指を離すまで操作を無視する
+    @State private var isCancelled = false
+    /// 指が触れているか。着信などでジェスチャーが中断されたときも false に戻る
+    @GestureState private var isTouching = false
+
+    /// これより大きく動かしたら、タップではなくスティック操作とみなす
+    private let dragThreshold: CGFloat = 12
+    /// つまみを倒せる幅
+    private let radius: CGFloat = 44
+
+    var body: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($isTouching) { _, isTouching, _ in isTouching = true }
+                    .onChanged(drag)
+                    .onEnded { value in
+                        // スティックにしなかった（ほとんど動かさなかった）ときだけタップとして扱う
+                        if isInputEnabled, !isCancelled, stick == nil {
+                            scene.walk(toViewPoint: value.location)
+                        }
+                        endTouch()
+                    }
+            )
+            .overlay {
+                if let stick {
+                    stickImage(stick)
+                }
+            }
+            .allowsHitTesting(isInputEnabled)
+            .onChange(of: isTouching) { _, isTouching in
+                if !isTouching { endTouch() }
+            }
+            .onChange(of: isInputEnabled) { _, isEnabled in
+                if !isEnabled { cancelTouch() }
+            }
+    }
+
+    private func drag(_ value: DragGesture.Value) {
+        guard isInputEnabled, !isCancelled else { return }
+        var current: Stick
+        if let stick {
+            // 出入口や会話でシーン側が移動を止めたら、指を離すまで歩き出さない
+            guard scene.stickInput != nil else {
+                cancelTouch()
+                return
+            }
+            current = stick
+        } else {
+            guard hypot(value.translation.width, value.translation.height) > dragThreshold else { return }
+            current = Stick(base: value.startLocation)
+        }
+
+        var offset = CGSize(width: value.location.x - current.base.x, height: value.location.y - current.base.y)
+        let distance = hypot(offset.width, offset.height)
+        if distance > radius {
+            // 指が離れすぎたら中心を引き寄せて、反対向きにもすぐ切り替えられるようにする
+            offset = CGSize(width: offset.width / distance * radius, height: offset.height / distance * radius)
+            current.base = CGPoint(x: value.location.x - offset.width, y: value.location.y - offset.height)
+        }
+        current.offset = offset
+        stick = current
+        scene.moveStick(CGVector(dx: offset.width / radius, dy: -offset.height / radius))
+    }
+
+    private func endTouch() {
+        stick = nil
+        isCancelled = false
+        scene.releaseStick()
+    }
+
+    private func cancelTouch() {
+        stick = nil
+        isCancelled = isTouching
+        scene.releaseStick()
+    }
+
+    private func stickImage(_ stick: Stick) -> some View {
+        ZStack {
+            Circle()
+                .fill(.black.opacity(0.2))
+                .stroke(.white.opacity(0.5), lineWidth: 2)
+                .frame(width: radius * 2, height: radius * 2)
+            Circle()
+                .fill(.white.opacity(0.6))
+                .frame(width: 40, height: 40)
+                .offset(stick.offset)
+        }
+        .position(stick.base)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
