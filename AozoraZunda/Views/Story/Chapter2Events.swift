@@ -246,10 +246,10 @@ struct Chapter2Events {
             return
         }
         await runner.quote("杉垣の隙から、いるかなと思って見渡すと、三毛子は正月だから首輪の新しいのをして行儀よく椽側に坐っている。")
-        await runner.say(.mikeko, "あら先生、おめでとう")
+        await runner.say(.mikeko, "あら先生、おめでとう", mood: .smile)
         await runner.say(.zunda, "せ、先生……？ ずんだもんのことなのだ？")
         await runner.quote("町内で吾輩を先生と呼んでくれるのはこの三毛子ばかりである。")
-        await runner.say(.mikeko, "ええ去年の暮御師匠さんに買って頂いたの、宜いでしょう")
+        await runner.say(.mikeko, "ええ去年の暮御師匠さんに買って頂いたの、宜いでしょう", mood: .smile)
         await runner.say(.zunda, "首輪の鈴が、ちりんちりん鳴ってるのだ。きれいなのだ")
         scene.collectNote(at: .mikeko)
         story.set(.chapter2NoteMikeko)
@@ -314,7 +314,7 @@ struct Chapter2Events {
         await runner.say(.tama, "…………")
         await runner.say(.tama, "キヨさんの声とは、ちがう。……でも、あったかい")
         await runner.say(.tama, "吾輩は、無名の猫ではなかった。キヨさんが、タマと呼んでくれた")
-        await runner.say(.tama, "……ありがとう、ずんだもん。吾輩は、キヨさんのところへ行く")
+        await runner.say(.tama, "……ありがとう、ずんだもん。吾輩は、キヨさんのところへ行く", mood: .smile)
         story.take(.annotatedBook)
         story.set(.chapter2TamaPassed)
         await library.ascendTama()
@@ -325,7 +325,8 @@ struct Chapter2Events {
         await runner.say(.fumi, "ずいぶん、大事にしてくれてたのね。……ほんとうに")
         await runner.say(.zunda, "おフミさん……")
         await runner.say(.fumi, "さ、しんみりするのはおしまい！ ……ずんだ餅が食べたいわねえ")
-        await runner.say(.zunda, "ここで餅の話はやめてほしいのだ……")
+        await runner.say(.zunda, "じゃあ今度、ふたつ持ってくるのだ。大きいほうはずんだもんの分なのだ！", mood: .smile)
+        await runner.say(.fumi, "ふふ。じゃあ、選ぶのはわたしね", mood: .smile)
         await writeOwnNote()
     }
 
@@ -343,7 +344,6 @@ struct Chapter2Events {
         await runner.narrate("いつか誰かが、\nこの字を見つけてくれるかもしれないのだ。")
         story.set(.chapter2Cleared)
         await runner.chapterTitle("第2章 おわり", "書き込みは、その人の足あとなのだ")
-        await runner.narrate("つぎのお話「手紙は届くのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

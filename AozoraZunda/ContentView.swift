@@ -1,28 +1,24 @@
-//
-//  ContentView.swift
-//  AozoraZunda
-//
-//  Created by harumi.sagawa on 2026/10/16.
-//
-
 import SwiftUI
 
-/// ずんだもんの部屋・町・図書館。タブはなく、部屋のドアから町に出て、町から図書館に入る。
-/// 部屋のベッドで夜まで待つと、ストーリーの舞台の夜間図書室へ行ける
 struct ContentView: View {
-    @Environment(StoryStore.self) private var story
+    @Environment(StoryStore.self) private var original
+    @State private var replay: StoryStore?
+    private var story: StoryStore { replay ?? original }
 
     private enum Place: Equatable {
         case room
-        /// entrance: どこから町に出てきたか
         case town(entrance: TownScene.Entrance)
         case library
         case nightLibrary
+        case afterword(StoryEpisode)
     }
 
     @State private var place = Place.room
-    /// 町から帰ってきたときは、部屋のドアの前から始める
     @State private var cameHomeFromOutside = false
+    @State private var entered: StoryEpisode?
+    @State private var shortcut = false
+    @State private var journal = false
+    @State private var offerNight = false
 
     var body: some View {
         ZStack {
@@ -32,39 +28,93 @@ struct ContentView: View {
                     startsAtDoor: cameHomeFromOutside,
                     goOutside: { go(to: .town(entrance: .home)) },
                     goToLibrary: { go(to: .library) },
-                    goToNightLibrary: { go(to: .nightLibrary, duration: 1.0) }
+                    goToNightLibrary: { startNight(story) },
+                    showJournal: { journal = true },
+                    followStory: followStory,
+                    endReplay: finishReplay
                 )
-                .transition(.opacity)
             case .town(let entrance):
-                TownView(
-                    entrance: entrance,
-                    goHome: { go(to: .room) },
-                    goToLibrary: { go(to: .library) }
-                )
-                .id(entrance)
-                .transition(.opacity)
+                TownView(entrance: entrance,
+                         goHome: { go(to: .room) },
+                         goToLibrary: { go(to: .library) },
+                         visit: shortcut ? StoryDayTask.current(story)?.person : nil,
+                         startNight: { startNight(story) })
+                    .id(entrance)
             case .library:
-                CatalogView { go(to: .town(entrance: .library)) }
-                    .transition(.opacity)
+                CatalogView(goToRoom: { go(to: .town(entrance: .library)) }, findStoryBook: shortcut)
             case .nightLibrary:
-                NightLibraryView(story: story) { go(to: .room, duration: 1.0, fromLibrary: false) }
-                    .transition(.opacity)
+                NightLibraryView(story: story, leave: leaveNight)
+            case .afterword(let episode):
+                StoryAfterword(episode: episode, replaying: replay != nil,
+                               next: { startNight(story) }, home: finishReplay)
             }
         }
+        .environment(story)
+        .sheet(isPresented: $journal) {
+            StoryJournal(story: original) { selection in
+                journal = false
+                if let selection {
+                    let copy = StoryStore(replaying: selection, original: original)
+                    replay = copy
+                    startNight(copy)
+                } else {
+                    followStory()
+                }
+            }
+        }
+        .onChange(of: StoryDayTask.ready(story)) { before, after in
+            if place == .library, before == nil, after != nil { offerNight = true }
+        }
+        .alert("本を借りたのだ", isPresented: $offerNight) {
+            Button("夜まで待つ") { startNight(story) }
+            Button("このまま図書館にいる", role: .cancel) {}
+        } message: {
+            Text(StoryDayTask.ready(story)?.borrowNote ?? "")
+        }
+        .onChange(of: original.earned, initial: true) { _, earned in
+            StoryAchievements.shared.sync(earned)
+        }
         .onChange(of: place, initial: true) { _, place in
-            // 夜間図書室の曲は、本の中かどうかで変わるので NightLibraryView が決める
             switch place {
             case .room: MusicPlayer.shared.play(.room)
             case .town: MusicPlayer.shared.play(.town)
             case .library: MusicPlayer.shared.play(nil)
             case .nightLibrary: break
+            case .afterword: MusicPlayer.shared.play(.finalePiano)
             }
         }
     }
 
-    /// fromLibrary: 部屋に帰るとき、ドアの前から始めるか（夜間図書室から帰ったときは、朝になってベッドのそばから）
-    private func go(to destination: Place, duration: TimeInterval = 0.35, fromLibrary: Bool = true) {
-        withAnimation(.easeInOut(duration: duration)) {
+    private func followStory() {
+        if let task = StoryDayTask.current(story) {
+            go(to: task.person == nil ? .library : .town(entrance: .home), direct: true)
+        } else {
+            startNight(story)
+        }
+    }
+
+    private func startNight(_ store: StoryStore) {
+        entered = StoryEpisode.current(store)
+        if let entered { store.begin(entered) }
+        go(to: .nightLibrary)
+    }
+
+    private func leaveNight() {
+        if let entered, story.has(entered.cleared) {
+            go(to: .afterword(entered))
+        } else {
+            go(to: .room, fromLibrary: false)
+        }
+    }
+
+    private func finishReplay() {
+        replay = nil
+        go(to: .room, fromLibrary: false)
+    }
+
+    private func go(to destination: Place, direct: Bool = false, fromLibrary: Bool = true) {
+        withAnimation(.easeInOut(duration: 0.35)) {
+            shortcut = direct
             cameHomeFromOutside = destination == .room && fromLibrary
             place = destination
         }

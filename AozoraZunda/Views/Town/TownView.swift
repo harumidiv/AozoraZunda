@@ -7,6 +7,7 @@ struct TownView: View {
     @Environment(StoryStore.self) private var story
     /// ずんだもんの部屋に帰る
     let goHome: () -> Void
+    let startNight: () -> Void
     /// 図書館に入る
     let goToLibrary: () -> Void
 
@@ -14,10 +15,12 @@ struct TownView: View {
     @State private var runner = StoryRunner()
     @State private var showsErrands = false
 
-    init(entrance: TownScene.Entrance, goHome: @escaping () -> Void, goToLibrary: @escaping () -> Void) {
+    init(entrance: TownScene.Entrance, goHome: @escaping () -> Void, goToLibrary: @escaping () -> Void,
+         visit: Townsperson? = nil, startNight: @escaping () -> Void) {
+        self.startNight = startNight
         self.goHome = goHome
         self.goToLibrary = goToLibrary
-        _scene = State(initialValue: TownScene(entrance: entrance))
+        _scene = State(initialValue: TownScene(entrance: entrance, visit: visit))
     }
 
     private var isInputEnabled: Bool { !runner.isRunning && !showsErrands }
@@ -56,17 +59,22 @@ struct TownView: View {
         }
         .overlay(alignment: .bottomLeading) {
             if isInputEnabled {
-                Button {
-                    showsErrands = true
-                } label: {
-                    Text("たのまれごと")
-                        .font(.pixel(15))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(RetroWindowBackground())
+                VStack(alignment: .leading, spacing: 6) {
+                    if StoryDayTask.ready(story) != nil {
+                        StoryButton("夜まで待つ", action: startNight)
+                    }
+                    Button {
+                        showsErrands = true
+                    } label: {
+                        Text("たのまれごと")
+                            .font(.pixel(15))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(RetroWindowBackground())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 .padding(.leading, 24)
                 .padding(.bottom, 16)
             }
@@ -78,6 +86,7 @@ struct TownView: View {
         }
         .overlay {
             StoryOverlay(runner: runner)
+                .onPreferenceChange(DialogueHeightKey.self) { scene.dialogueHeight = $0 }
         }
         .onAppear(perform: refreshScene)
         .onChange(of: errands.carrying) { refreshScene() }

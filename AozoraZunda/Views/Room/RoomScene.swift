@@ -41,6 +41,26 @@ final class RoomScene: WalkScene<RoomInteractable> {
     private var shelfBooks: [CatalogBook] = []
     private let shelfBookLayer = SKNode()
     private var shelfNode: SKSpriteNode?
+    private var awards: Set<StoryFlag> = []
+    private var decorations: [SKNode] = []
+
+    func showKeepsakes(_ flags: Set<StoryFlag>) {
+        awards = flags
+        if shelfNode != nil { drawKeepsakes() }
+    }
+
+    private func drawKeepsakes() {
+        decorations.forEach { $0.removeFromParent() }
+        decorations.removeAll()
+        let positions: [(CGFloat, CGFloat)] = [
+            (3.6, 0.25), (8.1, 1.03), (5.9, 0.3), (8.1, 0.05),
+            (1.7, 0.08), (6.5, 0.8), (9.1, 1.04)
+        ]
+        for episode in StoryEpisode.allCases where awards.contains(episode.cleared) {
+            let (x, y) = positions[episode.rawValue]
+            decorations.append(place(episode.keepsake, column: x, row: y, z: 1_100))
+        }
+    }
 
     /// startsAtDoor: 町から帰ってきたときは、ドアの少し内側から始める（着いた途端に「でかける」が出ないように）
     init(startsAtDoor: Bool = false) {
@@ -50,12 +70,13 @@ final class RoomScene: WalkScene<RoomInteractable> {
     override func buildMap() {
         buildRoom()
         buildFurniture()
+        drawKeepsakes()
     }
 
     private func buildRoom() {
         for row in 2..<(rows - 1) {
             for column in 1..<(columns - 1) {
-                let variant = (row * 7 + column * 3) % 3
+                let variant = tileVariant(row: row, column: column)
                 place("floor_\(variant)", column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

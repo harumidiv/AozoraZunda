@@ -8,10 +8,13 @@ protocol WalkInteractable: Equatable {
     var actionTitle: String { get }
     /// true なら、ボタンを押さなくても入っただけで調べたことにする（出入口など）
     var triggersOnEnter: Bool { get }
+    /// 通過したときにも発生する物語イベント。出入口は目的地のときだけ反応する。
+    var triggersOnPass: Bool { get }
 }
 
 extension WalkInteractable {
     var triggersOnEnter: Bool { false }
+    var triggersOnPass: Bool { false }
 }
 
 /// キャラクターを歩かせて、調べられるものの前で吹き出しを出すマップの共通部分。
@@ -45,6 +48,12 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
     var playerSpritePrefix = "player"
     /// 画面下でホームインジケーターなどに隠れる高さ（画面上のポイント）。マップの下端がその上に来るまでカメラを動かせる
     var bottomInset: CGFloat = 0
+    /// 会話中は顔絵と選択肢の上に、プレイヤーと相手の両方を収める。
+    var dialogueHeight: CGFloat = 0
+    var eventFrame: CGRect {
+        let feet = player.position
+        return CGRect(x: feet.x - 44, y: feet.y - 40, width: 88, height: 112)
+    }
 
     static var tile: CGFloat { 16 }
     let columns: Int
@@ -171,6 +180,12 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
     /// マス座標（左上が 0,0。行は下に向かって増える）をシーン座標に変換する
     func point(column: CGFloat, row: CGFloat) -> CGPoint {
         CGPoint(x: column * Self.tile, y: (CGFloat(rows) - row) * Self.tile)
+    }
+
+    /// 3種類の地面を座標だけで選び、再訪しても同じ模様にする。
+    func tileVariant(row: Int, column: Int) -> Int {
+        let seed = UInt32(truncatingIfNeeded: row &* 73856093 ^ column &* 19349663)
+        return Int((seed ^ (seed >> 13)) % 3)
     }
 
     static func texture(_ name: String) -> SKTexture {
@@ -425,7 +440,7 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
 
     // MARK: - Party
 
-    /// ついて歩く仲間を決める。はじめはプレイヤーと同じ場所に重ねておき、歩き出すと列になる
+    /// ついて歩く仲間を決める。歩き始める前も仲間の姿が見えるように並べる
     func setFollowers(_ nodes: [SKNode]) {
         followers = nodes
         resetTrail()
@@ -450,10 +465,20 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
 
     private func resetTrail() {
         trail = [player.position]
-        for follower in followers {
-            follower.position = player.position
-            follower.zPosition = Self.depth(forBaseY: player.position.y) + 0.1
+        guard !followers.isEmpty else { return }
+        // 場面転換の直後はまだ足跡がない。通れる方向に一列分の足跡を用意する。
+        let length = Int(Self.followerSpacing) * followers.count
+        for (dx, dy) in [(0, -1), (-1, 0), (1, 0), (0, 1)] {
+            let points = (1...length).map { distance in
+                CGPoint(x: player.position.x + CGFloat(distance * dx),
+                        y: player.position.y + CGFloat(distance * dy))
+            }
+            if points.allSatisfy({ canStand(at: $0) }) {
+                trail.append(contentsOf: points)
+                break
+            }
         }
+        updateFollowers()
     }
 
     private func updateFollowers() {
@@ -519,6 +544,21 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         walk(to: convertPoint(fromView: touchPoint))
     }
 
+    /// いま金色の印が出る場所へ。閉じた扉を飛び越えず、通常の移動と同じ経路を使う。
+    @discardableResult
+    func walkToStoryTarget() -> Bool {
+        stopWalking()
+        let start = player.position
+        let goals = zones.filter { zone in
+            isStoryTarget?(zone.interactable) == true && (isAvailable?(zone.interactable) ?? true)
+        }.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) }
+        for goal in goals.sorted(by: { hypot($0.x - start.x, $0.y - start.y) < hypot($1.x - start.x, $1.y - start.y) }) {
+            walk(to: goal)
+            if !path.isEmpty { return true }
+        }
+        return false
+    }
+
     /// 目的地（シーン座標）までの経路を探して歩き始める
     private func walk(to target: CGPoint) {
         let mapSize = CGSize(width: CGFloat(columns) * Self.tile, height: CGFloat(rows) * Self.tile)
@@ -528,21 +568,35 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         // 家具のすぐ外（体の幅のぶん立てないだけの場所）をタップしたときは、振り替えずにそのそばへ歩く
         var goalPoint = target
         let isOnFurniture = obstacles.values.contains { $0.rect.contains(target) }
-        if isOnFurniture {
-            // 調べられる場所が家具のまわりにいくつかあるときは、いまいる場所から近いほうへ
-            let feet = player.position
-            let candidates = zones.filter { $0.follow == nil && $0.rect.union(CGRect(origin: $0.anchor, size: .zero)).contains(target) }
-            if let zone = candidates.min(by: { hypot($0.rect.midX - feet.x, $0.rect.midY - feet.y) < hypot($1.rect.midX - feet.x, $1.rect.midY - feet.y) }) {
-                goalPoint = CGPoint(x: zone.rect.midX, y: zone.rect.midY)
-            }
+        // 人物の頭は障害物の外に出ている。頭や吹き出しを押した場合も会話できる位置へ。
+        let feet = player.position
+        let candidates = zones.filter { zone in
+            guard zone.follow == nil, isAvailable?(zone.interactable) ?? true else { return false }
+            if zone.interactable.triggersOnEnter && !zone.interactable.triggersOnPass && !isOnFurniture { return false }
+            let hit = CGRect(x: zone.target.x - 9, y: zone.target.y - 5, width: 18, height: 34)
+            return hit.contains(target) || (isOnFurniture && zone.rect.union(CGRect(origin: zone.anchor, size: .zero)).contains(target))
+        }
+        let entered = zones.contains { zone in
+            zone.interactable.triggersOnEnter && zone.rect.contains(target) && (isAvailable?(zone.interactable) ?? true)
+        }
+        if !entered, let zone = candidates.min(by: {
+            let a = hypot($0.target.x - target.x, $0.target.y + 8 - target.y)
+            let b = hypot($1.target.x - target.x, $1.target.y + 8 - target.y)
+            if a != b { return a < b }
+            return hypot($0.rect.midX - feet.x, $0.rect.midY - feet.y) < hypot($1.rect.midX - feet.x, $1.rect.midY - feet.y)
+        }) {
+            goalPoint = CGPoint(x: zone.rect.midX, y: zone.rect.midY)
         }
         guard let goal = nearestWalkableCell(to: cell(containing: goalPoint)) else { return }
         guard goal != destinationCell else { return }
-        destinationCell = goal
 
         let start = player.position
         guard let startCell = nearestWalkableCell(to: cell(containing: start)),
-              let cells = findPath(from: startCell, to: goal) else { return }
+              let cells = findPath(from: startCell, to: goal) else {
+            stopWalking()
+            return
+        }
+        destinationCell = goal
         let end = center(of: goal)
 
         // 縦横にだけ歩くよう、曲がり角の地点だけを残す
@@ -759,6 +813,19 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
 
     private func updateCamera() {
         guard let view else { return }
+        if hidesBubble {
+            let bounds = view.bounds
+            let top: CGFloat = 70
+            let bottom = max(248, dialogueHeight) + bottomInset
+            let available = max(80, bounds.height - top - bottom)
+            let frame = eventFrame
+            let scale = max(1.0 / 3.0, frame.width / max(1, bounds.width - 16), frame.height / available)
+            playerCamera.setScale(scale)
+            // SpriteKit の y 軸は上向き。画面の上側に人物を映すのでカメラを下げる。
+            playerCamera.position = CGPoint(x: frame.midX, y: frame.midY - (bottom - top) * scale / 2)
+            return
+        }
+        playerCamera.setScale(1.0 / 3.0)
         let scale = playerCamera.xScale
         let visible = CGSize(width: view.bounds.width * scale, height: view.bounds.height * scale)
         let mapSize = CGSize(width: CGFloat(columns) * Self.tile, height: CGFloat(rows) * Self.tile)
@@ -770,7 +837,10 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         let target = CGPoint(x: player.position.x, y: player.position.y + 8)
         // 画面の1ドットに揃えてにじみを防ぐ
         let x = (clamp(target.x, visible: visible.width, map: mapSize.width) / scale).rounded() * scale
-        let y = (clamp(target.y, visible: visible.height, map: mapSize.height, lowerInset: bottomInset * scale) / scale).rounded() * scale
+        // マップ全体が収まる端末でも、足元が下部の操作ボタンに隠れないようにする。
+        let centerY = clamp(target.y, visible: visible.height, map: mapSize.height, lowerInset: bottomInset * scale)
+        let footLimit = player.position.y + visible.height / 2 - (bottomInset + 112) * scale
+        let y = (min(centerY, footLimit) / scale).rounded() * scale
         playerCamera.position = CGPoint(x: x, y: y)
     }
 
@@ -783,18 +853,19 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         let passingDestination = path.isEmpty ? nil : destinationCell.map { center(of: $0) }
         let available = zones.filter { zone in
             guard isAvailable?(zone.interactable) ?? true else { return false }
-            if zone.interactable.triggersOnEnter, let passingDestination {
+            if zone.interactable.triggersOnEnter, !zone.interactable.triggersOnPass, let passingDestination {
                 return zone.rect.contains(passingDestination)
             }
             return true
         }
         // 決められた範囲に入っていればそれを、なければまわりに立っている相手のうち近いものを選ぶ。
         // 歩き回る相手（幽霊など）は、止まっている相手より後回しにし、まわりの範囲も広げない（通りすがりに反応しないように）
-        let zone = available.first { $0.follow == nil && $0.rect.contains(feet) }
-            ?? available.first { $0.rect.contains(feet) }
+        let zone = available.first { $0.interactable.triggersOnPass && $0.rect.contains(feet) }
+            ?? available.first { $0.follow == nil && $0.rect.contains(feet) }
             ?? available
             .filter { $0.follow == nil && !$0.interactable.triggersOnEnter && $0.aroundTarget.contains(feet) }
             .min { hypot($0.target.x - feet.x, $0.target.y - feet.y) < hypot($1.target.x - feet.x, $1.target.y - feet.y) }
+            ?? available.first { $0.rect.contains(feet) }
         if let zone, !hidesBubble {
             bubble.isHidden = false
             let textureName = isStoryTarget?(zone.interactable) == true ? "bubble_story" : "bubble"

@@ -50,7 +50,7 @@ final class LibraryScene: WalkScene<LibraryInteractable> {
     private func buildRoom() {
         for row in 2..<(rows - 1) {
             for column in 1..<(columns - 1) {
-                let variant = (row * 7 + column * 3) % 3
+                let variant = tileVariant(row: row, column: column)
                 place("floor_\(variant)", column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

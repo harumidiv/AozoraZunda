@@ -39,6 +39,8 @@ enum GingaInteractable: WalkInteractable, Hashable {
         }
     }
 
+    var triggersOnPass: Bool { triggersOnEnter }
+
     var triggersOnEnter: Bool {
         if case .doorway = self { return true }
         return false
@@ -103,7 +105,7 @@ final class GingaScene: WalkScene<GingaInteractable> {
         for row in 0..<8 {
             for column in 0..<columns {
                 if row < 3 || column == 0 || column == columns - 1 {
-                    place("ginga_space_\((row * 3 + column) % 3)", column: CGFloat(column), row: CGFloat(row), z: -10_000)
+                    place("ginga_space_\(tileVariant(row: row, column: column))", column: CGFloat(column), row: CGFloat(row), z: -10_000)
                 } else {
                     place("ginga_platform", column: CGFloat(column), row: CGFloat(row), z: -10_000)
                 }
@@ -201,7 +203,7 @@ final class GingaScene: WalkScene<GingaInteractable> {
         author.run(.repeatForever(.animate(with: frames, timePerFrame: 0.5)))
         author.run(.repeatForever(.sequence([.moveBy(x: 0, y: 1.5, duration: 0.9), .moveBy(x: 0, y: -1.5, duration: 0.9)])), withKey: "float")
         addToWorld(author)
-        addZone(column: 4, row: 5.0, width: 2, height: 1.3, interactable: .author, anchor: (5, 3.6))
+        addZone(column: 4, row: 5.3, width: 2, height: 1.3, interactable: .author, anchor: (5, 3.6))
     }
 
     /// 座席に座っている乗客

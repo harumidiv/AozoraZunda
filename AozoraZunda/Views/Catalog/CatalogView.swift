@@ -5,6 +5,9 @@ struct CatalogView: View {
     @Environment(CatalogStore.self) private var catalog
     /// 町に出る
     let goToRoom: () -> Void
+    var findStoryBook = false
+    @Environment(StoryStore.self) private var story
+    @State private var openedStoryBook = false
     @State private var path = NavigationPath()
     @State private var scene = LibraryScene()
 
@@ -37,6 +40,13 @@ struct CatalogView: View {
         }
         .task {
             await catalog.loadIfNeeded()
+        }
+        .onChange(of: catalog.books.count, initial: true) { _, _ in
+            guard findStoryBook, !openedStoryBook, path.isEmpty,
+                  let task = StoryDayTask.current(story),
+                  let book = catalog.books.first(where: task.wants) else { return }
+            openedStoryBook = true
+            path.append(book)
         }
     }
 }

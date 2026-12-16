@@ -38,6 +38,8 @@ enum TebukuroInteractable: WalkInteractable, Hashable {
         }
     }
 
+    var triggersOnPass: Bool { triggersOnEnter }
+
     var triggersOnEnter: Bool {
         self == .glimpse
     }
@@ -75,7 +77,7 @@ final class TebukuroScene: WalkScene<TebukuroInteractable> {
             for column in 0..<columns {
                 let isPath = (6...7).contains(column) && row >= 5
                 let isStreet = (5...11).contains(row)
-                let name = isPath || isStreet ? "snow_path" : "snow_\((row * 7 + column * 3) % 3)"
+                let name = isPath || isStreet ? "snow_path" : "snow_\(tileVariant(row: row, column: column))"
                 place(name, column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }
@@ -166,7 +168,7 @@ final class TebukuroScene: WalkScene<TebukuroInteractable> {
         haru.position = point(column: 12.6, row: 7.2)
         haru.zPosition = Self.depth(forBaseY: haru.position.y)
         addObstacle(column: 12.2, row: 6.8, width: 0.8, height: 0.4)
-        addZone(column: 11.6, row: 7.0, width: 2.2, height: 1.3, interactable: .haru, anchor: (12.6, 5.6))
+        addZone(column: 11.4, row: 7.7, width: 1.6, height: 1.3, interactable: .haru, anchor: (12.6, 5.6))
     }
 
     private func setUpHaru(frames: [String]) {
@@ -204,7 +206,16 @@ final class TebukuroScene: WalkScene<TebukuroInteractable> {
     // MARK: - イベント
 
     /// 野原の先に、本をかかえた小さな影が見えて、町のほうへ逃げていく
+    private var showingShadow = false
+
+    override var eventFrame: CGRect {
+        guard showingShadow else { return super.eventFrame }
+        return super.eventFrame.union(CGRect(x: 96, y: 420, width: 32, height: 94))
+    }
+
     func glimpseShadow() async {
+        showingShadow = true
+        defer { showingShadow = false }
         removeZones { $0 == .glimpse }
         fleeingShadow.texture = Self.texture("haru_shadow_0")
         fleeingShadow.size = CGSize(width: 16, height: 16)

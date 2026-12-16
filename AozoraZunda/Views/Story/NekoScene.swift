@@ -160,7 +160,7 @@ final class NekoScene: WalkScene<NekoInteractable> {
         for row in 8..<rows {
             for column in 1..<(columns - 1) {
                 let isPath = (3...4).contains(column) && row < 15
-                let name = row >= 16 ? "neko_veranda" : (isPath ? "neko_soil" : "melos_grass_\((row * 7 + column * 5) % 3)")
+                let name = row >= 16 ? "neko_veranda" : (isPath ? "neko_soil" : "melos_grass_\(tileVariant(row: row, column: column))")
                 place(name, column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

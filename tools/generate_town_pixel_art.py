@@ -45,9 +45,9 @@ from generate_pixel_art import (
 ROOT = Path(__file__).resolve().parent.parent
 TOWN_DIR = ROOT / "AozoraZunda" / "Assets.xcassets" / "Town"
 
-GRASS = rgb(0x7CC05A)
-GRASS_DARK = rgb(0x62A447)
-GRASS_LIGHT = rgb(0x9ED47A)
+GRASS = rgb(0x92B867)
+GRASS_DARK = rgb(0x739954)
+GRASS_LIGHT = rgb(0xB6CE7A)
 PAVE = rgb(0xD9C9A6)
 PAVE_DARK = rgb(0xB9A682)
 PAVE_LIGHT = rgb(0xEADDBE)
@@ -92,7 +92,7 @@ def label_glyphs(image, text, center_x, center_y, size, color):
 def grass(variant):
     rng = random.Random(1200 + variant)
     image = new(TILE, TILE, GRASS)
-    for _ in range(5):
+    for _ in range(1 + variant % 3):
         x, y = rng.randrange(1, 15), rng.randrange(1, 15)
         image.putpixel((x, y), GRASS_DARK)
         image.putpixel((x + 1, y - 1), GRASS_DARK)
@@ -139,15 +139,19 @@ def tree():
     rect(image, 13, 20, 18, 30, OUTLINE)
     rect(image, 14, 20, 17, 30, WOOD)
     rect(image, 14, 20, 14, 30, WOOD_LIGHT)
-    draw.ellipse((2, 1, 29, 24), fill=OUTLINE)
-    draw.ellipse((3, 2, 28, 23), fill=LEAF)
-    draw.ellipse((5, 3, 22, 15), fill=LEAF_LIGHT)
-    draw.ellipse((7, 4, 20, 13), fill=LEAF)
-    for x, y in [(9, 6), (16, 9), (22, 14), (12, 17), (6, 12), (24, 8)]:
-        image.putpixel((x, y), LEAF_LIGHT)
-        image.putpixel((x + 1, y + 1), LEAF_DARK)
-    draw.arc((3, 2, 28, 23), 20, 160, fill=LEAF_DARK)
-    ImageDraw.Draw(image).ellipse((8, 27, 23, 31), fill=(0, 0, 0, 60))
+    # 重なった枝葉の下に青みのある影を落とす
+    draw.ellipse((4, 27, 29, 31), fill=(39, 51, 60, 65))
+    draw.line((14, 24, 8, 19), WOOD_DARK, 2)
+    clusters = [(8, 17, 7), (21, 17, 8), (15, 11, 10), (6, 12, 6), (24, 11, 6), (15, 7, 7)]
+    for x, y, r in clusters:
+        draw.ellipse((x-r, y-r, x+r, y+r), rgb(0x294947))
+    for x, y, r in clusters:
+        draw.ellipse((x-r+1, y-r+1, x+r-1, y+r-1), rgb(0x37654D))
+        draw.ellipse((x-r+1, y-r+1, x+r-2, y+r-4), rgb(0x59854B))
+        draw.ellipse((x-r+2, y-r+1, x+1, y), rgb(0x91B851))
+        draw.line((x-2, y-r+2, x, y-r+2), rgb(0xC8D96C))
+    for x, y in [(5,15),(10,19),(17,14),(23,18),(18,7),(21,9)]:
+        draw.line((x,y,x+2,y-1), rgb(0x9FBE5D))
     return image
 
 

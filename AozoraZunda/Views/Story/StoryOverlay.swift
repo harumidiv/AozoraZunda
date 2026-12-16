@@ -7,6 +7,13 @@ extension Font {
     }
 }
 
+struct DialogueHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// ストーリーのイベント中に、セリフ・選択肢・暗転などを画面に重ねて出す
 struct StoryOverlay: View {
     let runner: StoryRunner
@@ -23,14 +30,63 @@ struct StoryOverlay: View {
                     .id(screen.id)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if let screen = runner.screen, !runner.history.isEmpty {
+                switch screen.kind {
+                case .line, .narration, .choice, .passage, .handwriting:
+                    HStack(spacing: 12) {
+                        Button { runner.fastForward = false; runner.readingLog = true } label: {
+                            Label("履歴", systemImage: "text.justify")
+                        }
+                        if screen.canAdvance {
+                            Button { runner.fastForward.toggle() } label: {
+                                Label(runner.fastForward ? "停止" : "早送り", systemImage: runner.fastForward ? "pause.fill" : "forward.fill")
+                            }
+                        }
+                    }
+                    .font(.pixel(14))
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(RetroWindowBackground())
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+                default: EmptyView()
+                }
+            }
+        }
+        .environment(\.storyFastForward, runner.fastForward)
+        .task(id: runner.fastForward ? runner.screen?.id : nil) {
+            guard runner.fastForward, let current = runner.screen, current.canAdvance else { return }
+            do { try await Task.sleep(for: .milliseconds(650)) } catch { return }
+            if runner.screen?.id == current.id, runner.fastForward, !runner.readingLog { runner.proceed() }
+        }
+        .sheet(isPresented: Bindable(runner).readingLog) {
+            NavigationStack {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        ForEach(runner.history) { line in
+                            VStack(alignment: .leading, spacing: 5) {
+                                if !line.speaker.isEmpty { Text(line.speaker).font(.pixel(14)).foregroundStyle(ShelfPalette.highlight) }
+                                Text(line.text).font(.pixel(16)).lineSpacing(4)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }.padding()
+                }
+                .defaultScrollAnchor(.bottom)
+                .navigationTitle("会話の履歴")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("もどる") { runner.readingLog = false } }
+            }.preferredColorScheme(.dark)
+        }
         .allowsHitTesting(runner.isRunning)
     }
 
     @ViewBuilder
     private func content(for screen: StoryScreen) -> some View {
         switch screen.kind {
-        case .line(let speaker, let text):
-            MessageBox(speaker: speaker, text: text, choices: []) { runner.proceed(choosing: $0) }
+        case .line(let speaker, let text, let mood):
+            MessageBox(speaker: speaker, text: text, choices: [], mood: mood) { runner.proceed(choosing: $0) }
         case .choice(let speaker, let text, let choices):
             MessageBox(speaker: speaker, text: text, choices: choices) { runner.proceed(choosing: $0) }
         case .narration(let text):
@@ -50,7 +106,28 @@ struct StoryOverlay: View {
 }
 
 /// 1文字ずつ文字を出す。タップで全文を出し、もう一度タップで次へ進む
+private struct FastForwardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+    var storyFastForward: Bool {
+        get { self[FastForwardKey.self] }
+        set { self[FastForwardKey.self] = newValue }
+    }
+}
+
+private extension StoryScreen {
+    var canAdvance: Bool {
+        switch kind {
+        case .line, .narration: true
+        default: false
+        }
+    }
+}
+
 private struct TypewriterText: View {
+    @Environment(\.storyFastForward) private var fastForward
     let text: String
     @Binding var shown: Int
     /// 文字が流れるときに鳴らす音（話し手ごとに高さが違う）
@@ -62,7 +139,11 @@ private struct TypewriterText: View {
         let visible = String(characters.prefix(shown))
         let hidden = String(characters.dropFirst(shown))
         Text("\(Text(visible))\(Text(hidden).foregroundStyle(.clear))")
+            .onChange(of: fastForward) { _, on in
+                if on { shown = characters.count }
+            }
             .task(id: text) {
+                if fastForward { shown = characters.count; return }
                 shown = 0
                 while shown < characters.count {
                     try? await Task.sleep(for: .milliseconds(38))
@@ -86,12 +167,12 @@ private struct MessageBox: View {
     let speaker: StorySpeaker
     let text: String
     let choices: [String]
+    var mood: PortraitMood = .normal
     let proceed: (Int) -> Void
 
     @State private var shown = 0
-    /// 選択肢を出してすぐは押せないようにする（文字送りの連打で、うっかり選ばないように）
+    /// 文字送りの連打で選択肢まで押してしまうのを防ぐ。
     @State private var choicesReady = false
-
     private var isFinished: Bool { shown >= text.count }
 
     var body: some View {
@@ -144,6 +225,16 @@ private struct MessageBox: View {
                         .padding(10)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                Image(speaker.portrait(mood))
+                    .resizable()
+                    .interpolation(.none)
+                    .frame(width: 96, height: 96)
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 2)
+                    .offset(x: -12, y: -95)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .overlay(alignment: .topLeading) {
                 Text(speaker.name)
                     .font(.pixel(13))
@@ -157,6 +248,11 @@ private struct MessageBox: View {
             .onTapGesture(perform: tap)
             .padding(.horizontal, 12)
             .padding(.bottom, 20)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: DialogueHeightKey.self, value: proxy.size.height + 96)
+                }
+            }
         }
     }
 

@@ -71,6 +71,8 @@ enum YamanekoInteractable: WalkInteractable, Hashable {
         }
     }
 
+    var triggersOnPass: Bool { triggersOnEnter }
+
     var triggersOnEnter: Bool {
         if case .doorway = self { return true }
         return false
@@ -122,7 +124,7 @@ final class YamanekoScene: WalkScene<YamanekoInteractable> {
     private func buildOutside() {
         for row in 36..<rows {
             for column in 0..<columns {
-                let grass = "melos_grass_\((row * 5 + column * 3) % 3)"
+                let grass = "melos_grass_\(tileVariant(row: row, column: column))"
                 place((4...5).contains(column) ? "melos_road_\(row % 2)" : grass, column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

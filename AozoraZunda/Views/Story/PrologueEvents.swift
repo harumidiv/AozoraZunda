@@ -53,7 +53,8 @@ struct PrologueEvents {
         await runner.blackOut(false, duration: 1.2)
 
         await runner.say(.zunda, "……真っ暗なのだ。誰もいないのだ？")
-        await runner.say(.zunda, "本がいっぱいなのだ……。見ているだけで眠くなってきたのだ")
+        await runner.say(.zunda, "あれ？　机の上に、白い花が一輪。……茎の先から、まだ水がたれてるのだ")
+        await runner.say(.zunda, "……今、誰かいたのだ？", mood: .quiet)
         await scene.appearFumi()
         await runner.say(.unknown, "あらあら。こんな夜更けにお客さんなんて、何十年ぶりかしら")
         await runner.say(.zunda, "ひゃっ！？ だ、誰なのだ！？ 透けてるのだ！")
@@ -62,13 +63,14 @@ struct PrologueEvents {
         await runner.say(.zunda, "食べ物じゃないのだ！ ずんだもんなのだ！")
         await runner.say(.fumi, "ここはね、夜だけ開く図書館なの。読みかけの本に心残りがあって、成仏できない子たちが集まってくるのよ")
         await runner.say(.fumi, "その子たちの願いを叶えてあげるのが、夜の司書のお仕事。……ちょうど人手が足りなかったのよねえ")
-        let answer = await runner.choose(.fumi, "ずんだもんちゃん、見習いになってくれる？", ["……いやなのだ", "ことわるのだ"])
+        let answer = await runner.choose(.fumi, "ずんだもんちゃん、見習いになってくれる？", ["読むのは苦手なのだ", "その花、誰のなのだ？"])
         if answer == 0 {
             await runner.say(.zunda, "本は字ばっかりで、見ると眠くなるのだ。いやなのだ")
         } else {
-            await runner.say(.zunda, "ずんだもんは本が大っきらいなのだ。ことわるのだ")
+            await runner.say(.fumi, "窓ぎわに座る子のよ。花の名前を、いつもわたしより先に本で調べてくるの", mood: .smile)
+            await runner.say(.zunda, "じゃあ、その子が来るまでなら……")
         }
-        await runner.say(.fumi, "まあ！ やってくれるのね、うれしい！")
+        await runner.say(.fumi, "じゃあ、まずは聞く係ね。採用！", mood: .smile)
         await runner.say(.zunda, "話を聞いてないのだ！？")
         await runner.say(.fumi, "雨がやむまででいいから。ね？")
         await runner.say(.zunda, "……雨がやむまでなのだ。早く終わらせて帰るのだ")
@@ -110,7 +112,7 @@ struct PrologueEvents {
     func talkToChild() async {
         if story.has(.pictureBook) {
             await runner.say(.zunda, "あおい えほん、これなのだ？")
-            await runner.say(.child, "……それ！ ポロンの えほん！")
+            await runner.say(.child, "……それ！ ポロンの えほん！", mood: .smile)
             let choice = await runner.choose(.child, "よんで、くれるの……？", ["読んであげるのだ", "ちょっと待つのだ"])
             guard choice == 0 else {
                 await runner.say(.zunda, "こ、心の準備がいるのだ。ちょっとだけ待つのだ")
@@ -118,13 +120,13 @@ struct PrologueEvents {
             }
             await readToChild()
         } else if story.has(.prologueChildAsked) {
-            await runner.say(.child, "あおい えほん……おほしさまの えほん……")
+            await runner.say(.child, "あおい えほん……おほしさまの えほん……", mood: .quiet)
         } else {
-            await runner.say(.child, "ぐすっ……ひっく……")
+            await runner.say(.child, "ぐすっ……ひっく……", mood: .quiet)
             await runner.say(.zunda, "ど、どうしたのだ？ 迷子なのだ？")
-            await runner.say(.child, "あおい えほん、よんでほしいの……。おかあさん、いつも よんでくれたの……")
+            await runner.say(.child, "あおい えほん、よんでほしいの……。おかあさん、いつも よんでくれたの……", mood: .quiet)
             await runner.say(.zunda, "ずんだもんが読むのだ……？ 字を見ると眠くなるのだ……")
-            await runner.say(.child, "ふぇ……ふぇぇ……")
+            await runner.say(.child, "ふぇ……ふぇぇ……", mood: .quiet)
             await runner.say(.zunda, "わ、わかったのだ！ 泣かないでほしいのだ！ さがしてくるのだ！")
             story.set(.prologueChildAsked)
         }
@@ -134,8 +136,8 @@ struct PrologueEvents {
         await runner.say(.zunda, "し、しかたないのだ。読むのだ……")
         await runner.readPictureBook(Self.pictureBook)
         scene.makeChildHappy()
-        await runner.say(.child, "……ポロン、おうちに かえれたね")
-        await runner.say(.child, "おねえちゃん、ありがとう。……ぼくも、かえれる気がする")
+        await runner.say(.child, "……ポロン、おうちに かえれたね", mood: .smile)
+        await runner.say(.child, "おねえちゃん、ありがとう。……ぼくも、かえれる気がする", mood: .smile)
         await runner.say(.zunda, "かえるって、どこに……")
         story.take(.pictureBook)
         story.set(.prologueChildPassed)
@@ -230,7 +232,6 @@ struct PrologueEvents {
         await runner.narrate("その夜、ずんだもんは夢を見たのだ。\n小さなお星さまが、\n空へのぼっていく夢を。")
         story.set(.prologueCleared)
         await runner.chapterTitle("序章 おわり", "字を見ると眠いのだ")
-        await runner.narrate("つぎのお話「続きが気になるのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 }

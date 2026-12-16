@@ -64,6 +64,8 @@ enum NightLibraryInteractable: WalkInteractable {
         }
     }
 
+    var triggersOnPass: Bool { self == .shadow }
+
     var triggersOnEnter: Bool {
         self == .exit || self == .shadow
     }
@@ -99,6 +101,11 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         backgroundColor = SKColor(red: 0.05, green: 0.06, blue: 0.12, alpha: 1)
     }
 
+    // 左の閲覧机・中央のカウンター・右の棚と入口を、会話中は同じ画角に入れる。
+    override var eventFrame: CGRect {
+        CGRect(x: 12, y: 12, width: 232, height: 200)
+    }
+
     override func buildMap() {
         buildRoom()
         buildFurniture()
@@ -111,7 +118,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     private func buildRoom() {
         for row in 2..<(rows - 1) {
             for column in 1..<(columns - 1) {
-                let variant = (row * 7 + column * 3) % 3
+                let variant = tileVariant(row: row, column: column)
                 place("floor_\(variant)", column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }
@@ -172,6 +179,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
 
         // 閲覧机と椅子
         place("table", column: 2, row: 6.8)
+        place("window_flower", column: 2.1, row: 6.15, z: Self.depth(forBaseY: point(column: 2, row: 8.4).y))
         place("chair", column: 1, row: 7.1)
         place("chair", column: 4, row: 7.1)
         addObstacle(column: 1, row: 7.3, width: 5, height: 1)
@@ -455,7 +463,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         shadowGirl.childNode(withName: "shine")?.alpha = 0.3
         shadowGirl.alpha = 0
         shadowGirl.run(.fadeAlpha(to: 0.75, duration: 1.2))
-        addZone(column: 12.2, row: 8.0, width: 1.6, height: 1.2, interactable: .shadow, anchor: (13, 7.0))
+        addZone(column: 11.0, row: 8.0, width: 2.8, height: 1.7, interactable: .shadow, anchor: (13, 7.0))
     }
 
     /// 近づくと、影はふっと消える
@@ -471,7 +479,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     func showHaru() {
         guard haru.parent == nil else { return }
         setUpGhost(haru, frames: ["haru_normal_0", "haru_normal_1"], at: point(column: 5.2, row: 9.6))
-        addZone(column: 4.2, row: 9.7, width: 1.8, height: 1.3, interactable: .haru, anchor: (5.2, 8.2))
+        addZone(column: 4.2, row: 10.1, width: 1.8, height: 1.3, interactable: .haru, anchor: (5.2, 8.2))
     }
 
     func makeHaruHappy() {
@@ -505,6 +513,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
 
     /// 雨がやんで、朝になる。歩き回っていた幽霊たちも、どこかへ帰っていく
     func makeMorning() {
+        place("mochi_pair", column: 7.55, row: 6.86, z: Self.depth(forBaseY: point(column: 8, row: 8.55).y))
         nightOverlay?.color = SKColor(red: 1.0, green: 0.96, blue: 0.88, alpha: 1)
         for window in windows {
             window.removeAllActions()
@@ -525,7 +534,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     func showNewcomer(animated: Bool) {
         guard newcomer.parent == nil else { return }
         setUpGhost(newcomer, frames: ["newcomer_0", "newcomer_1"], at: point(column: 10.4, row: 12.1))
-        addZone(column: 9.6, row: 11.4, width: 1.6, height: 1.3, interactable: .newcomer, anchor: (10.4, 10.7))
+        addZone(column: 9.0, row: 10.6, width: 1.4, height: 1.2, interactable: .newcomer, anchor: (10.4, 10.7))
         if animated {
             newcomer.alpha = 0
             newcomer.run(.fadeAlpha(to: 0.92, duration: 1.6))

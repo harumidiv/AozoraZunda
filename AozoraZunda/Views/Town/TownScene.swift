@@ -50,12 +50,13 @@ final class TownScene: WalkScene<TownInteractable> {
     private static let roadColumns = 12...13
     private static let roadRows = 10...11
 
-    init(entrance: Entrance) {
+    init(entrance: Entrance, visit: Townsperson? = nil) {
         let start: (CGFloat, CGFloat) = switch entrance {
         case .home: (6, 18.9)
         case .library: (13, 7.7)
         }
-        super.init(columns: 26, rows: 22, playerStart: start)
+        let destination = visit.flatMap { Self.spots[$0] }.map { (column: $0.column, row: $0.row + 0.85) }
+        super.init(columns: 26, rows: 22, playerStart: destination ?? start)
         backgroundColor = SKColor(red: 0.30, green: 0.52, blue: 0.24, alpha: 1)
     }
 
@@ -91,7 +92,7 @@ final class TownScene: WalkScene<TownInteractable> {
             for column in 0..<columns {
                 let name = paved.contains([column, row])
                     ? "town_pave_\((row + column) % 2)"
-                    : "town_grass_\((row * 7 + column * 3) % 3)"
+                    : "town_grass_\(tileVariant(row: row, column: column))"
                 place(name, column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

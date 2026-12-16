@@ -46,17 +46,15 @@ struct Chapter3Events {
     }
 
     /// 本の中にいるときの「いまやること」
-    static func bookObjective(_ story: StoryStore, isCarrying: Bool) -> String {
-        if !isCarrying {
-            return "手紙を座席に置いているのだ。忘れずに拾うのだ"
-        } else if story.has(.chapter3AppleTaken) {
-            return "前の扉の向こうが、終点の停車場なのだ"
-        } else if story.has(.chapter3CandyEaten) {
-            return "三両目なのだ。乗客に話しかけてみるのだ"
-        } else if story.has(.chapter3TicketShown) {
-            return "二両目なのだ。乗客に話しかけてみるのだ"
+    static func bookObjective(_ story: StoryStore, scene: GingaScene) -> String {
+        if let seat = scene.letterSeat, isStoryTarget(.seat(seat), story: story, scene: scene) {
+            return "座席の手紙を忘れずに拾うのだ"
         }
-        return "手紙を両手でかかえて、汽車の終点をめざすのだ"
+        if isStoryTarget(.conductor, story: story, scene: scene) { return "車掌さんに手紙を見せるのだ" }
+        if isStoryTarget(.birdCatcher, story: story, scene: scene) { return "鳥捕りさんに話しかけるのだ" }
+        if isStoryTarget(.lighthouseKeeper, story: story, scene: scene) { return "燈台看守さんに話しかけるのだ" }
+        if isStoryTarget(.author, story: story, scene: scene) { return "終点の作者さんに手紙を届けるのだ" }
+        return scene.isCarryingLetter ? "空いている座席に手紙を置くのだ" : "手紙を置いたまま、前の扉を開けるのだ"
     }
 
     // MARK: - 図書室
@@ -125,12 +123,12 @@ struct Chapter3Events {
             await runner.say(.sachi, "うん。……でも、作者さんは、わたしが生まれるずっと前に、もういなくなってたの")
             await runner.say(.sachi, "それでも、届けたかった。あの本、ほんとうに好きだったから")
             await runner.say(.fumi, "それなら、本の中の汽車に乗ってごらんなさい。終点まで行けば、きっと")
-            await runner.say(.sachi, "……でもね、この手紙、まだ切手を貼ってないの。切手のない手紙は、届かないでしょう？")
+            await runner.say(.sachi, "……でもね、この手紙、まだ切手を貼ってないの。切手のない手紙は、届かないでしょう？", mood: .quiet)
             await runner.say(.zunda, "本の中の汽車なのに、切手がいるのだ？")
             await runner.say(.sachi, "わかんない。……でも、ちゃんと出したいの。切手を貼って、ポストに入れるみたいに")
             await runner.say(.fumi, "切符がないと汽車に乗れないように、手紙には切手ね。……切手は、昼の世界のものよ")
             await runner.say(.zunda, "……朝になったら、町でさがしてくるのだ。手紙にくわしい人がいるかもしれないのだ")
-            await runner.say(.sachi, "ほんと？ ……ありがとう。わたし、ここで待ってるね")
+            await runner.say(.sachi, "ほんと？ ……ありがとう。わたし、ここで待ってるね", mood: .smile)
             story.set(.chapter3AskedForStamp)
             await runner.blackOut(true, duration: 1.0)
             await runner.narrate("朝になったら、町で\nサチの手紙に貼る切手をさがすのだ。")
@@ -187,6 +185,7 @@ struct Chapter3Events {
     }
 
     func campanella() async {
+        await runner.say(.campanella, "ジョバンニ。……ちょっと、聞いてもいい？")
         await runner.quote("「おっかさんは、ぼくをゆるして下さるだろうか。」\n\nいきなり、カムパネルラが、思い切ったというように、少しどもりながら、急きこんで云いました。")
         await runner.say(.zunda, "……なんだか、さびしそうな顔なのだ")
         await runner.say(.sachi, "カムパネルラはね……。ううん、なんでもない")
@@ -208,7 +207,7 @@ struct Chapter3Events {
         await runner.say(.conductor, "……ふむ。『作者さまへ』。行き先の書いてある手紙ですな。")
         await runner.say(.conductor, "よろしい。それなら、終点まで乗っておいでなさい。")
         story.set(.chapter3TicketShown)
-        await runner.say(.sachi, "やった……！ つぎの車両に行こう")
+        await runner.say(.sachi, "やった……！ つぎの車両に行こう", mood: .smile)
     }
 
     // MARK: 二両目
@@ -227,7 +226,7 @@ struct Chapter3Events {
         await runner.say(.birdCatcher, "そうでしょう。……さて、わたしはそろそろ。")
         await scene.vanish(.birdCatcher)
         await runner.say(.zunda, "……あれ？ 消えちゃったのだ")
-        await runner.say(.sachi, "鳥捕りさんは、本の中でもいつのまにかいなくなるの。……手紙、拾ってね")
+        await runner.say(.sachi, "鳥捕りさんは、本の中でもいつのまにかいなくなるの。扉を開けてから手紙を拾おうね")
     }
 
     // MARK: 三両目
@@ -312,6 +311,7 @@ struct Chapter3Events {
     // MARK: 終点
 
     private func arriveAtTerminal() async {
+        book()?.removeZones { $0 == .doorway(2) }
         await runner.narrate("汽車は、しずかに止まったのだ。\nそこは、銀河のはての、\n小さな停車場だったのだ。")
         await runner.say(.sachi, "……あの人だ")
         await runner.say(.zunda, "帽子をかぶった人が、ひとりで星を見てるのだ")
@@ -357,14 +357,16 @@ struct Chapter3Events {
 
     private func farewell() async {
         library.makeSachiHappy()
-        await runner.say(.sachi, "ありがとう、ずんだもんちゃん。会ったことのない人に、ちゃんと届いた")
+        await runner.say(.sachi, "ありがとう、ずんだもんちゃん。会ったことのない人に、ちゃんと届いた", mood: .smile)
         await runner.say(.sachi, "本って、ふしぎだね。……会ったこともない人と、つながってるみたい")
         await runner.say(.sachi, "じゃあね。わたしも、ほんとうのさいわい、さがしに行ってくる")
         story.set(.chapter3SachiPassed)
         await library.ascendSachi()
         await runner.say(.fumi, "本はね、会ったことのない人と人を、つないでくれるのよ")
-        await runner.say(.fumi, "書いた人と、読んだ人。読んだ人と、つぎに読む人。……ずっと、ね")
-        await runner.say(.zunda, "……つぎに読む人")
+        await runner.say(.fumi, "ほら、机の白い花。あの子が図鑑で調べてくれたの。ハコベ、っていうのよ")
+        await runner.say(.fumi, "春になると、わたしもつい、道ばたを探しちゃうの", mood: .smile)
+        await runner.say(.zunda, "……おフミさんは、花を見るたびに、その子のことを思い出すのだ？")
+        await runner.say(.fumi, "ええ。今じゃ、ずんだ餅を見ても思い出す子がいるわ", mood: .smile)
         await runner.say(.zunda, "（おフミさんにも、何か書いてみようかな……なのだ）")
         await runner.blackOut(true, duration: 1.2)
         await runner.narrate("その夜、ずんだもんは、\n部屋のすみで小さなカードを取り出したのだ。")
@@ -373,7 +375,6 @@ struct Chapter3Events {
         await runner.narrate("……つづきは、まだ書けなかったのだ。\nカードは、こっそり机の引き出しにしまったのだ。")
         story.set(.chapter3Cleared)
         await runner.chapterTitle("第3章 おわり", "手紙は届くのだ")
-        await runner.narrate("つぎのお話「声に出すと、もっと楽しいのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

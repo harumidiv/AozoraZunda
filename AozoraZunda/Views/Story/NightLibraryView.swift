@@ -3,6 +3,7 @@ import SwiftUI
 /// 雨の夜だけ開く図書室。歩き回って幽霊と話し、ストーリーを進める。
 /// 第1章からは、本の中（『走れメロス』『吾輩は猫である』『銀河鉄道の夜』の世界）にも入る
 struct NightLibraryView: View {
+    @Environment(LibraryStore.self) private var bookshelf
     let story: StoryStore
     /// ずんだもんの部屋へ帰る
     let leave: () -> Void
@@ -208,6 +209,15 @@ struct NightLibraryView: View {
 
     private var isInputEnabled: Bool { !runner.isRunning && !showsItems && !showsGhostBook }
 
+    private func followTarget() {
+        if let melosScene { melosScene.walkToStoryTarget() }
+        else if let nekoScene { nekoScene.walkToStoryTarget() }
+        else if let gingaScene { gingaScene.walkToStoryTarget() }
+        else if let yamanekoScene { yamanekoScene.walkToStoryTarget() }
+        else if let tebukuroScene { tebukuroScene.walkToStoryTarget() }
+        else { scene.walkToStoryTarget() }
+    }
+
     private var libraryObjective: String {
         switch chapter {
         case .prologue: PrologueEvents.objective(story)
@@ -232,6 +242,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     SunMeter(clock: melosScene.clock)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -246,6 +257,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     NoteMeter(progress: nekoScene.progress)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -253,7 +265,7 @@ struct NightLibraryView: View {
             } else if let gingaScene {
                 WalkGameView(
                     scene: gingaScene,
-                    idleMessage: Chapter3Events.bookObjective(story, isCarrying: gingaScene.isCarryingLetter),
+                    idleMessage: Chapter3Events.bookObjective(story, scene: gingaScene),
                     isInputEnabled: isInputEnabled
                 ) { interactable in
                     interactInGinga(with: interactable)
@@ -268,6 +280,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     ReadAlongMeter(progress: yamanekoScene.progress)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -292,23 +305,15 @@ struct NightLibraryView: View {
         }
         .overlay(alignment: .bottomLeading) {
             if isInputEnabled {
-                HStack(spacing: 10) {
-                    Button {
-                        showsItems = true
-                    } label: {
-                        Text("もちもの")
-                            .font(.pixel(15))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(RetroWindowBackground())
+                VStack(alignment: .leading, spacing: 8) {
+                    if !story.has(.epilogueCleared) {
+                        StoryButton("目的地へ", action: followTarget)
                     }
-                    .buttonStyle(.plain)
-                    if story.has(.prologueChildPassed) {
+                    HStack(spacing: 10) {
                         Button {
-                            showsGhostBook = true
+                            showsItems = true
                         } label: {
-                            Text("ずかん")
+                            Text("もちもの")
                                 .font(.pixel(15))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 14)
@@ -316,6 +321,19 @@ struct NightLibraryView: View {
                                 .background(RetroWindowBackground())
                         }
                         .buttonStyle(.plain)
+                        if story.has(.prologueChildPassed) {
+                            Button {
+                                showsGhostBook = true
+                            } label: {
+                                Text("ずかん")
+                                    .font(.pixel(15))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(RetroWindowBackground())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(.leading, 24)
@@ -334,6 +352,14 @@ struct NightLibraryView: View {
         }
         .overlay {
             StoryOverlay(runner: runner)
+                .onPreferenceChange(DialogueHeightKey.self) { height in
+                    scene.dialogueHeight = height
+                    melosScene?.dialogueHeight = height
+                    nekoScene?.dialogueHeight = height
+                    gingaScene?.dialogueHeight = height
+                    yamanekoScene?.dialogueHeight = height
+                    tebukuroScene?.dialogueHeight = height
+                }
         }
         .onAppear {
             switch chapter {
@@ -403,7 +429,7 @@ struct NightLibraryView: View {
             case .cardBox: await chapter5.cardBox()
             case .shadow: await chapter5.shadow()
             case .haru: await finale.talkToHaru()
-            case .newcomer: await finale.talkToNewcomer()
+            case .newcomer: await finale.talkToNewcomer(recent: bookshelf.sortedBooks.first { $0.progress > 0 })
             case .bookshelf(let index):
                 switch chapter {
                 case .chapter5 where index == NightLibraryInteractable.cornerShelf:
