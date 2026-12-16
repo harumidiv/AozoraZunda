@@ -197,6 +197,21 @@ final class StoryRunner {
     var passageSource = ""
     /// 物語の大事な場面で、マップの曲のかわりに流す曲（nil ならマップの曲）
     var music: StoryMusic?
+    struct LogLine: Identifiable {
+        let id = UUID()
+        let speaker: String
+        let text: String
+    }
+
+    private(set) var history: [LogLine] = []
+    var fastForward = false
+    var readingLog = false
+
+    private func record(_ speaker: String, _ text: String) {
+        history.append(LogLine(speaker: speaker, text: text))
+        if history.count > 250 { history.removeFirst() }
+    }
+
     private var continuation: CheckedContinuation<Int, Never>?
 
     /// イベントを始める。ほかのイベント中なら何もしない
@@ -206,6 +221,7 @@ final class StoryRunner {
         Task {
             await script()
             screen = nil
+            fastForward = false
             isRunning = false
         }
     }
@@ -216,7 +232,9 @@ final class StoryRunner {
 
     /// 選択肢を出し、選ばれた番号を返す
     func choose(_ speaker: StorySpeaker, _ text: String, _ options: [String]) async -> Int {
-        await present(.choice(speaker, text, options))
+        let index = await present(.choice(speaker, text, options))
+        if options.indices.contains(index) { record("選択", options[index]) }
+        return index
     }
 
     func narrate(_ text: String) async {
@@ -277,7 +295,21 @@ final class StoryRunner {
     }
 
     private func present(_ kind: StoryScreen.Kind) async -> Int {
-        await withCheckedContinuation { continuation in
+        switch kind {
+        case .line(let speaker, let text, _): record(speaker.name, text)
+        case .narration(let text): record("", text)
+        case .choice(let speaker, let text, _):
+            fastForward = false
+            record(speaker.name, text)
+        case .passage(let text, _):
+            fastForward = false
+            record(passageSource, text)
+        case .handwriting(let notes):
+            fastForward = false
+            for note in notes { record("手書きのメモ", note.text) }
+        default: fastForward = false
+        }
+        return await withCheckedContinuation { continuation in
             self.continuation = continuation
             screen = StoryScreen(kind: kind)
         }

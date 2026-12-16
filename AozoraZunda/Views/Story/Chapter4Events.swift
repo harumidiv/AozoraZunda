@@ -496,7 +496,6 @@ struct Chapter4Events {
         await runner.narrate("……ひとりだと、ちょっとさみしかったのだ。")
         story.set(.chapter4Cleared)
         await runner.chapterTitle("第4章 おわり", "声に出すと、もっと楽しいのだ")
-        await runner.narrate("つぎのお話「消えた本」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

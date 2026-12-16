@@ -344,7 +344,6 @@ struct Chapter2Events {
         await runner.narrate("いつか誰かが、\nこの字を見つけてくれるかもしれないのだ。")
         story.set(.chapter2Cleared)
         await runner.chapterTitle("第2章 おわり", "書き込みは、その人の足あとなのだ")
-        await runner.narrate("つぎのお話「手紙は届くのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

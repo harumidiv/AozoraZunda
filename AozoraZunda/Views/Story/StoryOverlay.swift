@@ -30,6 +30,55 @@ struct StoryOverlay: View {
                     .id(screen.id)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if let screen = runner.screen, !runner.history.isEmpty {
+                switch screen.kind {
+                case .line, .narration, .choice, .passage, .handwriting:
+                    HStack(spacing: 12) {
+                        Button { runner.fastForward = false; runner.readingLog = true } label: {
+                            Label("履歴", systemImage: "text.justify")
+                        }
+                        if screen.canAdvance {
+                            Button { runner.fastForward.toggle() } label: {
+                                Label(runner.fastForward ? "停止" : "早送り", systemImage: runner.fastForward ? "pause.fill" : "forward.fill")
+                            }
+                        }
+                    }
+                    .font(.pixel(14))
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(RetroWindowBackground())
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+                default: EmptyView()
+                }
+            }
+        }
+        .environment(\.storyFastForward, runner.fastForward)
+        .task(id: runner.fastForward ? runner.screen?.id : nil) {
+            guard runner.fastForward, let current = runner.screen, current.canAdvance else { return }
+            do { try await Task.sleep(for: .milliseconds(650)) } catch { return }
+            if runner.screen?.id == current.id, runner.fastForward, !runner.readingLog { runner.proceed() }
+        }
+        .sheet(isPresented: Bindable(runner).readingLog) {
+            NavigationStack {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 16) {
+                        ForEach(runner.history) { line in
+                            VStack(alignment: .leading, spacing: 5) {
+                                if !line.speaker.isEmpty { Text(line.speaker).font(.pixel(14)).foregroundStyle(ShelfPalette.highlight) }
+                                Text(line.text).font(.pixel(16)).lineSpacing(4)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }.padding()
+                }
+                .defaultScrollAnchor(.bottom)
+                .navigationTitle("会話の履歴")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("もどる") { runner.readingLog = false } }
+            }.preferredColorScheme(.dark)
+        }
         .allowsHitTesting(runner.isRunning)
     }
 
@@ -57,7 +106,28 @@ struct StoryOverlay: View {
 }
 
 /// 1文字ずつ文字を出す。タップで全文を出し、もう一度タップで次へ進む
+private struct FastForwardKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+    var storyFastForward: Bool {
+        get { self[FastForwardKey.self] }
+        set { self[FastForwardKey.self] = newValue }
+    }
+}
+
+private extension StoryScreen {
+    var canAdvance: Bool {
+        switch kind {
+        case .line, .narration: true
+        default: false
+        }
+    }
+}
+
 private struct TypewriterText: View {
+    @Environment(\.storyFastForward) private var fastForward
     let text: String
     @Binding var shown: Int
     /// 文字が流れるときに鳴らす音（話し手ごとに高さが違う）
@@ -69,7 +139,11 @@ private struct TypewriterText: View {
         let visible = String(characters.prefix(shown))
         let hidden = String(characters.dropFirst(shown))
         Text("\(Text(visible))\(Text(hidden).foregroundStyle(.clear))")
+            .onChange(of: fastForward) { _, on in
+                if on { shown = characters.count }
+            }
             .task(id: text) {
+                if fastForward { shown = characters.count; return }
                 shown = 0
                 while shown < characters.count {
                     try? await Task.sleep(for: .milliseconds(38))

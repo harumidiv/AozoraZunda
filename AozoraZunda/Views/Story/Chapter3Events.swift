@@ -375,7 +375,6 @@ struct Chapter3Events {
         await runner.narrate("……つづきは、まだ書けなかったのだ。\nカードは、こっそり机の引き出しにしまったのだ。")
         story.set(.chapter3Cleared)
         await runner.chapterTitle("第3章 おわり", "手紙は届くのだ")
-        await runner.narrate("つぎのお話「声に出すと、もっと楽しいのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

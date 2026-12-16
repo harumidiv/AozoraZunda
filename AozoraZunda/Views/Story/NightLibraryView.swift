@@ -209,6 +209,15 @@ struct NightLibraryView: View {
 
     private var isInputEnabled: Bool { !runner.isRunning && !showsItems && !showsGhostBook }
 
+    private func followTarget() {
+        if let melosScene { melosScene.walkToStoryTarget() }
+        else if let nekoScene { nekoScene.walkToStoryTarget() }
+        else if let gingaScene { gingaScene.walkToStoryTarget() }
+        else if let yamanekoScene { yamanekoScene.walkToStoryTarget() }
+        else if let tebukuroScene { tebukuroScene.walkToStoryTarget() }
+        else { scene.walkToStoryTarget() }
+    }
+
     private var libraryObjective: String {
         switch chapter {
         case .prologue: PrologueEvents.objective(story)
@@ -296,23 +305,15 @@ struct NightLibraryView: View {
         }
         .overlay(alignment: .bottomLeading) {
             if isInputEnabled {
-                HStack(spacing: 10) {
-                    Button {
-                        showsItems = true
-                    } label: {
-                        Text("もちもの")
-                            .font(.pixel(15))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(RetroWindowBackground())
+                VStack(alignment: .leading, spacing: 8) {
+                    if !story.has(.epilogueCleared) {
+                        StoryButton("目的地へ", action: followTarget)
                     }
-                    .buttonStyle(.plain)
-                    if story.has(.prologueChildPassed) {
+                    HStack(spacing: 10) {
                         Button {
-                            showsGhostBook = true
+                            showsItems = true
                         } label: {
-                            Text("ずかん")
+                            Text("もちもの")
                                 .font(.pixel(15))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 14)
@@ -320,6 +321,19 @@ struct NightLibraryView: View {
                                 .background(RetroWindowBackground())
                         }
                         .buttonStyle(.plain)
+                        if story.has(.prologueChildPassed) {
+                            Button {
+                                showsGhostBook = true
+                            } label: {
+                                Text("ずかん")
+                                    .font(.pixel(15))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(RetroWindowBackground())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(.leading, 24)

@@ -162,7 +162,6 @@ struct Chapter5Events {
         await runner.blackOut(true, duration: 1.2)
         await runner.narrate("その夜、ずんだもんは、\nもらった押し花のしおりを、\nずっと手の中で転がしていたのだ。")
         await runner.chapterTitle("第5章 おわり", "消えた本")
-        await runner.narrate("つぎのお話「最後まで読むのだ」は、\nまた夜になったら始まるのだ。")
         leave()
     }
 

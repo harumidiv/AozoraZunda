@@ -253,6 +253,12 @@ final class StoryStore {
     /// ずんだもんが本に書いた書き込み（章の名前ごと）。クリア後の読書メモにも使う
     private(set) var memos: [String: String] = [:]
 
+    // 読み返し用の進行はメモリだけに保持し、本編や読書記録には書き込まない。
+    let replay: StoryEpisode?
+    private(set) var earned: Set<StoryFlag> = []
+    private(set) var starts: [String: Int] = [:]
+    private(set) var finishes: [String: Int] = [:]
+    private var started: Set<StoryFlag> = []
     private let defaults: UserDefaults
     private static let key = "story.progress"
 
@@ -261,16 +267,51 @@ final class StoryStore {
         var items: [StoryItem]
         /// あとから足したので、古い保存データにはない
         var memos: [String: String]?
+        var earned: Set<StoryFlag>?
+        var starts: [String: Int]?
+        var finishes: [String: Int]?
+        var started: Set<StoryFlag>?
     }
 
     init(defaults: UserDefaults = .standard) {
+        replay = nil
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.key),
            let progress = try? JSONDecoder().decode(Progress.self, from: data) {
             flags = progress.flags
             items = progress.items
             memos = progress.memos ?? [:]
+            earned = progress.earned ?? Set(StoryEpisode.allCases.map(\.cleared)).intersection(flags)
+            starts = progress.starts ?? [:]
+            finishes = progress.finishes ?? [:]
+            started = progress.started ?? []
         }
+    }
+
+    init(replaying episode: StoryEpisode, original: StoryStore) {
+        defaults = original.defaults
+        replay = episode
+        earned = original.earned
+        for earlier in StoryEpisode.allCases.prefix(episode.rawValue) {
+            flags.insert(earlier.cleared)
+        }
+        if episode.rawValue > 0 {
+            flags.formUnion([.prologueMetFumi, .prologueChildPassed, .prologueFoundBookmark, .prologueBookmarkShelved])
+        }
+        if episode.rawValue > 2 { flags.insert(.chapter2TamaPassed) }
+        if episode.rawValue > 3 { flags.insert(.chapter3SachiPassed) }
+        if episode.rawValue > 4 { flags.insert(.chapter4BrothersPassed) }
+        if episode == .finale {
+            flags.formUnion([.chapter5FoundGap, .chapter5ReadCard, .chapter5SawShadow, .chapter5HeardOfHaru])
+            items = [.bookmark, .lendingCard]
+            memos = original.memos
+        }
+    }
+
+    func begin(_ episode: StoryEpisode) {
+        guard replay == nil, started.insert(episode.cleared).inserted else { return }
+        starts[episode.cleared.rawValue, default: 0] += 1
+        save()
     }
 
     func has(_ flag: StoryFlag) -> Bool {
@@ -279,6 +320,10 @@ final class StoryStore {
 
     func set(_ flag: StoryFlag) {
         guard flags.insert(flag).inserted else { return }
+        if replay == nil, StoryEpisode.allCases.contains(where: { $0.cleared == flag }) {
+            earned.insert(flag)
+            finishes[flag.rawValue, default: 0] += 1
+        }
         save()
     }
 
@@ -304,6 +349,7 @@ final class StoryStore {
 
     /// 最初から遊び直す
     func reset() {
+        started = []
         flags = []
         items = []
         memos = [:]
@@ -311,7 +357,10 @@ final class StoryStore {
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(Progress(flags: flags, items: items, memos: memos)) {
+        guard replay == nil else { return }
+        let progress = Progress(flags: flags, items: items, memos: memos, earned: earned,
+                                starts: starts, finishes: finishes, started: started)
+        if let data = try? JSONEncoder().encode(progress) {
             defaults.set(data, forKey: Self.key)
         }
     }

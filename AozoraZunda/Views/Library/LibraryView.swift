@@ -11,6 +11,9 @@ struct LibraryView: View {
     let goToLibrary: () -> Void
     /// 夜まで待って、ストーリーの舞台の夜間図書室へ行く
     let goToNightLibrary: () -> Void
+    let showJournal: () -> Void
+    let followStory: () -> Void
+    let endReplay: () -> Void
 
     @State private var path = NavigationPath()
     @State private var scene: RoomScene
@@ -30,7 +33,11 @@ struct LibraryView: View {
     ]
 
     /// startsAtDoor: 町から帰ってきたときはドアの前から始める
-    init(startsAtDoor: Bool = false, goOutside: @escaping () -> Void, goToLibrary: @escaping () -> Void, goToNightLibrary: @escaping () -> Void) {
+    init(startsAtDoor: Bool = false, goOutside: @escaping () -> Void, goToLibrary: @escaping () -> Void, goToNightLibrary: @escaping () -> Void,
+         showJournal: @escaping () -> Void, followStory: @escaping () -> Void, endReplay: @escaping () -> Void) {
+        self.showJournal = showJournal
+        self.followStory = followStory
+        self.endReplay = endReplay
         self.goOutside = goOutside
         self.goToLibrary = goToLibrary
         self.goToNightLibrary = goToNightLibrary
@@ -58,6 +65,22 @@ struct LibraryView: View {
             ) { interactable in
                 interact(with: interactable)
             }
+            .overlay(alignment: .bottomLeading) {
+                if dialog == nil && !runner.isRunning {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if story.replay != nil {
+                            StoryButton("本編にもどる", action: endReplay)
+                        } else {
+                            StoryButton("物語の手帳", action: showJournal)
+                        }
+                        if StoryDayTask.current(story) != nil {
+                            StoryButton("おつかい先へ", action: followStory)
+                        } else if StoryDayTask.ready(story) != nil {
+                            StoryButton("夜まで待つ", action: goToNightLibrary)
+                        }
+                    }.padding(.leading, 18).padding(.bottom, 16)
+                }
+            }
             .overlay {
                 if let dialog {
                     DialogOverlay(dialog: dialog) { self.dialog = nil }
@@ -79,12 +102,15 @@ struct LibraryView: View {
                     if StoryDayTask.ready(story) != nil { return interactable == .bed }
                     return false
                 }
+                scene.showKeepsakes(story.earned)
                 if !hasSeenIntro {
                     hasSeenIntro = true
                     playIntro()
                 } else if !startsAtDoor, let task = StoryDayTask.current(story) {
                     // 夜に頼まれたことを思い出して目をさます
-                    dialog = RoomDialog(text: task.wakeUpLine, choices: [close])
+                    dialog = RoomDialog(text: task.wakeUpLine, choices: [
+                        GameChoice("おつかい先へ") { dialog = nil; followStory() }, close
+                    ])
                 } else {
                     offerStoryBookIfNeeded()
                 }
@@ -142,7 +168,7 @@ struct LibraryView: View {
     ]
 
     private func offerStoryBookIfNeeded() {
-        guard let offer = Self.storyBooks.first(where: { story.has($0.cleared) && !story.has($0.offered) }) else { return }
+        guard story.replay == nil, let offer = Self.storyBooks.first(where: { story.has($0.cleared) && !story.has($0.offered) }) else { return }
         story.set(offer.offered)
         dialog = RoomDialog(
             text: offer.text,
@@ -168,24 +194,18 @@ struct LibraryView: View {
     /// はじめて起動したときに、このアプリでできることを、ずんだもんが話す。
     /// ポストに届いた図書カードを読む形で、町の図書館・部屋・町の人・夜の図書室のことを伝える
     private func playIntro() {
-        runner.run { [runner, goOutside] in
-            await runner.say(.zunda, "ふあぁ……おはようなのだ。ここは、ずんだもんの部屋なのだ")
-            await runner.say(.zunda, "……ん？ ポストに、何か入ってたのだ。町の図書館の、図書カード……？")
-            await runner.quote("あおぞら町立図書館\n\n青空文庫の本を、どなたでも無料で読めます。\n読みたい本は、司書におたずねください。")
-            await runner.say(.zunda, "本……。字ばっかりのやつなのだ。見てるだけで眠くなるのだ……")
-            await runner.say(.zunda, "でも、下のドアから町に出て、上のほうにある図書館に行けば、読みたい本をさがせるらしいのだ")
-            await runner.say(.zunda, "題名や作家の名前を司書さんに言うと、本棚から出してきてくれるのだ。……読むのがめんどうなら、ずんだもんが声に出して読んであげるのだ")
-            await runner.say(.zunda, "読んだ本は、部屋の本棚にしまっておけるのだ。読みかけの本は、机でつづきから読めるのだ")
-            await runner.say(.zunda, "それと、町には、読みたい本をさがしてる人もいるのだ。「！」が出てる人に話しかけてみるのだ")
-            await runner.say(.zunda, "……………………")
-            await runner.say(.zunda, "……ないしょの話なのだ。このごろ、雨の夜にベッドで眠ると、へんな夢を見るのだ")
-            await runner.say(.zunda, "見たことない、夜だけ開く図書館の夢なのだ。透けてる人が、ずんだもんを待ってる気がするのだ")
-            await runner.say(.zunda, "……ベッドで夜まで待ったら、また、あの図書館に行けるかもしれないのだ")
-            let choice = await runner.choose(.zunda, "行きたい場所をタップすると歩くのだ。まずは、どうするのだ？", ["町の図書館へ行ってみる", "部屋を見てまわる"])
-            if choice == 0 {
-                goOutside()
-            } else {
-                await runner.say(.zunda, "机をしらべると、この話をもう一回聞けるのだ。ゆっくり見てまわるのだ")
+        runner.run { [runner, goToNightLibrary, goToLibrary] in
+            await runner.say(.zunda, "ぽつ、ぽつ……。雨なのだ。あれ？　図書館の窓に、灯りがついてるのだ")
+            await runner.say(.zunda, "こんな夜ふけに、だれが本を読んでいるのだ？", mood: .quiet)
+            let choice = await runner.choose(.zunda, "どうするのだ？", [
+                "夜の図書室へ行く（物語）", "昼の図書館で本を探す", "部屋を見てまわる"
+            ])
+            switch choice {
+            case 0: goToNightLibrary()
+            case 1: goToLibrary()
+            default:
+                await runner.say(.zunda, "行きたい場所をタップするのだ。読んだ本は本棚、つづきは机。下のドアから町に出られるのだ")
+                await runner.say(.zunda, "「物語の手帳」を開くと、いつでもあの夜に戻れるのだ")
             }
         }
     }

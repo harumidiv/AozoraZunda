@@ -544,6 +544,21 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         walk(to: convertPoint(fromView: touchPoint))
     }
 
+    /// いま金色の印が出る場所へ。閉じた扉を飛び越えず、通常の移動と同じ経路を使う。
+    @discardableResult
+    func walkToStoryTarget() -> Bool {
+        stopWalking()
+        let start = player.position
+        let goals = zones.filter { zone in
+            isStoryTarget?(zone.interactable) == true && (isAvailable?(zone.interactable) ?? true)
+        }.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) }
+        for goal in goals.sorted(by: { hypot($0.x - start.x, $0.y - start.y) < hypot($1.x - start.x, $1.y - start.y) }) {
+            walk(to: goal)
+            if !path.isEmpty { return true }
+        }
+        return false
+    }
+
     /// 目的地（シーン座標）までの経路を探して歩き始める
     private func walk(to target: CGPoint) {
         let mapSize = CGSize(width: CGFloat(columns) * Self.tile, height: CGFloat(rows) * Self.tile)
@@ -822,7 +837,10 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         let target = CGPoint(x: player.position.x, y: player.position.y + 8)
         // 画面の1ドットに揃えてにじみを防ぐ
         let x = (clamp(target.x, visible: visible.width, map: mapSize.width) / scale).rounded() * scale
-        let y = (clamp(target.y, visible: visible.height, map: mapSize.height, lowerInset: bottomInset * scale) / scale).rounded() * scale
+        // マップ全体が収まる端末でも、足元が下部の操作ボタンに隠れないようにする。
+        let centerY = clamp(target.y, visible: visible.height, map: mapSize.height, lowerInset: bottomInset * scale)
+        let footLimit = player.position.y + visible.height / 2 - (bottomInset + 112) * scale
+        let y = (min(centerY, footLimit) / scale).rounded() * scale
         playerCamera.position = CGPoint(x: x, y: y)
     }
 
