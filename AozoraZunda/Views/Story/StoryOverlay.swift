@@ -7,6 +7,13 @@ extension Font {
     }
 }
 
+struct DialogueHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// ストーリーのイベント中に、セリフ・選択肢・暗転などを画面に重ねて出す
 struct StoryOverlay: View {
     let runner: StoryRunner
@@ -29,8 +36,8 @@ struct StoryOverlay: View {
     @ViewBuilder
     private func content(for screen: StoryScreen) -> some View {
         switch screen.kind {
-        case .line(let speaker, let text):
-            MessageBox(speaker: speaker, text: text, choices: []) { runner.proceed(choosing: $0) }
+        case .line(let speaker, let text, let mood):
+            MessageBox(speaker: speaker, text: text, choices: [], mood: mood) { runner.proceed(choosing: $0) }
         case .choice(let speaker, let text, let choices):
             MessageBox(speaker: speaker, text: text, choices: choices) { runner.proceed(choosing: $0) }
         case .narration(let text):
@@ -86,12 +93,12 @@ private struct MessageBox: View {
     let speaker: StorySpeaker
     let text: String
     let choices: [String]
+    var mood: PortraitMood = .normal
     let proceed: (Int) -> Void
 
     @State private var shown = 0
-    /// 選択肢を出してすぐは押せないようにする（文字送りの連打で、うっかり選ばないように）
+    /// 文字送りの連打で選択肢まで押してしまうのを防ぐ。
     @State private var choicesReady = false
-
     private var isFinished: Bool { shown >= text.count }
 
     var body: some View {
@@ -144,6 +151,16 @@ private struct MessageBox: View {
                         .padding(10)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                Image(speaker.portrait(mood))
+                    .resizable()
+                    .interpolation(.none)
+                    .frame(width: 96, height: 96)
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 2)
+                    .offset(x: -12, y: -95)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             .overlay(alignment: .topLeading) {
                 Text(speaker.name)
                     .font(.pixel(13))
@@ -157,6 +174,11 @@ private struct MessageBox: View {
             .onTapGesture(perform: tap)
             .padding(.horizontal, 12)
             .padding(.bottom, 20)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: DialogueHeightKey.self, value: proxy.size.height + 96)
+                }
+            }
         }
     }
 

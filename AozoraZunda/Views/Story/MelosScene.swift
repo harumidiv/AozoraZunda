@@ -40,6 +40,8 @@ enum MelosInteractable: WalkInteractable {
         }
     }
 
+    var triggersOnPass: Bool { triggersOnEnter }
+
     var triggersOnEnter: Bool {
         switch self {
         case .river, .bandits, .collapse, .philostratus, .gate: true
@@ -132,6 +134,15 @@ final class MelosScene: WalkScene<MelosInteractable> {
         buildField()
         buildCity()
         buildParty()
+        // 泉を見つける前に先のイベントを発生させない。
+        isAvailable = { [weak self] target in
+            guard let self else { return false }
+            switch target {
+            case .philostratus: return self.checkpoint == .revived
+            case .gate: return self.checkpoint == .philostratusPassed
+            default: return true
+            }
+        }
         sunset.blendMode = .multiply
         sunset.zPosition = 9_000
         addToCamera(sunset)
@@ -143,7 +154,7 @@ final class MelosScene: WalkScene<MelosInteractable> {
     private func buildGround() {
         for row in 0..<rows {
             for column in 0..<columns {
-                let variant = (row * 7 + column * 5) % 3
+                let variant = tileVariant(row: row, column: column)
                 if row <= 11 {
                     place("melos_stone_\((row + column) % 2)", column: CGFloat(column), row: CGFloat(row), z: -10_000)
                 } else {
@@ -231,7 +242,7 @@ final class MelosScene: WalkScene<MelosInteractable> {
             )
         }
         if !flags.contains(.chapter1MelosRevived) {
-            addZone(column: 5, row: 29, width: 4, height: 1.2, interactable: .collapse, anchor: (7, 28.2))
+            addZone(column: 1, row: 29, width: 12, height: 1.2, interactable: .collapse, anchor: (7, 28.2))
         }
         if !flags.contains(.chapter1PhilostratusPassed) {
             addZone(column: 1, row: 18, width: 12, height: 1.2, interactable: .philostratus, anchor: (7, 17.2))
@@ -386,6 +397,7 @@ final class MelosScene: WalkScene<MelosInteractable> {
     /// メロスが力尽きて倒れる。列から外れて道ばたに横たわる
     func collapseMelos() {
         removeTrigger(.collapse)
+        placePlayer(column: 7, row: 29.8)
         setFollowers([taku])
         melos.removeAllActions()
         melos.xScale = 1

@@ -91,7 +91,7 @@ final class TownScene: WalkScene<TownInteractable> {
             for column in 0..<columns {
                 let name = paved.contains([column, row])
                     ? "town_pave_\((row + column) % 2)"
-                    : "town_grass_\((row * 7 + column * 3) % 3)"
+                    : "town_grass_\(tileVariant(row: row, column: column))"
                 place(name, column: CGFloat(column), row: CGFloat(row), z: -10_000)
             }
         }

@@ -37,6 +37,7 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
 
             VStack {
                 MessageWindow(text: focus?.prompt ?? idleMessage)
+                    .opacity(isInputEnabled ? 1 : 0)
                     .padding(.horizontal)
                     .padding(.top, 8)
                     .allowsHitTesting(false)
@@ -89,6 +90,8 @@ struct WalkGameView<Interactable: WalkInteractable>: View {
         }
         .onChange(of: isInputEnabled, initial: true) { _, isEnabled in
             if !isEnabled {
+                pressedKeys = []
+                scene.moveInput = .zero
                 scene.stopWalking()
             }
             scene.hidesBubble = !isEnabled

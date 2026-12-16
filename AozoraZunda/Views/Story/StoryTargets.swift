@@ -88,19 +88,20 @@ extension Chapter3Events {
         let ticketShown = story.has(.chapter3TicketShown)
         let candyEaten = story.has(.chapter3CandyEaten)
         let appleTaken = story.has(.chapter3AppleTaken)
-        switch interactable {
-        case .seat(let index):
-            // 置いた手紙は、忘れずに拾う
-            return scene.letterSeat == index
-        case .door(let index):
-            let episodeDone = [ticketShown, candyEaten, appleTaken]
-            return episodeDone.indices.contains(index) && episodeDone[index] && !scene.openedDoors.contains(index)
-        case .conductor: return !ticketShown
-        case .birdCatcher: return ticketShown && !candyEaten
-        case .lighthouseKeeper: return candyEaten && !appleTaken
-        case .author: return appleTaken && !story.has(.chapter3LetterDelivered)
-        case .doorway, .giovanni, .campanella: return false
+        // いま通れる車両で、両手を空ける → 用事を済ませる → 開ける → 手紙を拾う。
+        let car = (0...2).first { !scene.openedDoors.contains($0) } ?? 3
+        if let seat = scene.letterSeat, seat / 2 < car || !ticketShown {
+            return interactable == .seat(seat)
         }
+        if !ticketShown { return interactable == .conductor }
+        if car == 3 { return interactable == .author && !story.has(.chapter3LetterDelivered) }
+        if scene.isCarryingLetter {
+            if case .seat(let index) = interactable { return index / 2 == car }
+            return false
+        }
+        if car == 1 && !candyEaten { return interactable == .birdCatcher }
+        if car == 2 && !appleTaken { return interactable == .lighthouseKeeper }
+        return interactable == .door(car)
     }
 
     /// 開けたあとの扉や、もう何も起きない車両のつなぎ目は、調べられないようにする
@@ -122,7 +123,7 @@ extension Chapter4Events {
     /// 本の中（『注文の多い料理店』）。まだ開けていない扉と、まだすませていない注文
     static func isStoryTarget(_ interactable: YamanekoInteractable, scene: YamanekoScene) -> Bool {
         switch interactable {
-        case .door(let index): !scene.openedDoors.contains(index)
+        case .door(let index): !scene.openedDoors.contains(index) && scene.pendingStations(before: index).isEmpty
         case .station(let station): !scene.doneStations.contains(station)
         case .doorway, .signboard: false
         }

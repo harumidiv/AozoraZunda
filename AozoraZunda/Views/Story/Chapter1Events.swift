@@ -129,7 +129,7 @@ struct Chapter1Events {
             await runner.say(.zunda, "ほ、本の中！？")
             await runner.say(.fumi, "……でも、この本はだめね。川のところから先のページが、ないもの")
             await runner.say(.fumi, "ページのない先には、物語もないの。入っても、川の前で行きどまりよ")
-            await runner.say(.taku, "そんな……")
+            await runner.say(.taku, "そんな……", mood: .quiet)
             await runner.say(.zunda, "……ちゃんとした『走れメロス』があればいいのだ？ この図書室の棚には、ないのだ？")
             await runner.say(.fumi, "あるけれど、夜の図書室の本は、ここから出ていけないし、しおりもはさめないの。幽霊の本だから")
             await runner.say(.fumi, "でも、昼の世界の本なら、夜に持ってこられるわ。……ずんだもんちゃん、昼の図書館って知ってる？")
@@ -265,7 +265,7 @@ struct Chapter1Events {
         guard let scene = book() else { return }
         scene.collapseMelos()
         await runner.quote("一気に峠を駈け降りたが、流石に疲労し、折から午後の灼熱の太陽がまともに、かっと照って来て、メロスは幾度となく眩暈を感じ、……ついに、がくりと膝を折った。")
-        await runner.say(.melos, "ああ、もう、どうでもいい。これが、私の定った運命なのかも知れない。")
+        await runner.say(.melos, "ああ、もう、どうでもいい。これが、私の定った運命なのかも知れない。", mood: .quiet)
         await runner.say(.taku, "メロス……ここで、あきらめちゃうの……？")
         await runner.say(.zunda, "しっかりするのだ！ ……なにか、元気が出るものがあればいいのだ")
         await runner.quote("ふと耳に、潺々、水の流れる音が聞えた。")
@@ -298,7 +298,7 @@ struct Chapter1Events {
     }
 
     func talkToLyingMelos() async {
-        await runner.say(.melos, "私は、よくよく不幸な男だ。……放って置いてくれ。")
+        await runner.say(.melos, "私は、よくよく不幸な男だ。……放って置いてくれ。", mood: .quiet)
         await runner.say(.zunda, "水の音がするのだ。どこかの岩なのだ……")
     }
 
@@ -340,7 +340,7 @@ struct Chapter1Events {
         await runner.quote("勇者は、ひどく赤面した。")
         story.set(.chapter1ReachedEnd)
         await runner.say(.taku, "……間に合ったんだ。メロス、間に合ったんだ！")
-        await runner.say(.taku, "よかった……。ぼく、ずっと、それだけが気になってたんだ")
+        await runner.say(.taku, "よかった……。ぼく、ずっと、それだけが気になってたんだ", mood: .smile)
         await runner.say(.zunda, "……よかったのだ。（ぐすっ）")
         await runner.say(.zunda, "な、泣いてないのだ！ 雨なのだ！")
         await runner.say(.taku, "本の中、晴れてるよ")
@@ -355,7 +355,7 @@ struct Chapter1Events {
     func timeUp() async {
         guard let scene = book() else { return }
         await runner.quote("陽が、沈んでしまった……。")
-        await runner.say(.taku, "そんな……間に合わなかった……")
+        await runner.say(.taku, "そんな……間に合わなかった……", mood: .quiet)
         await runner.say(.fumi, "（大丈夫。本は、何度でも読み返せるのよ。少し前のページから、もう一度）")
         await runner.blackOut(true)
         scene.rewind()
@@ -376,7 +376,7 @@ struct Chapter1Events {
 
     private func farewell() async {
         library.makeTakuHappy()
-        await runner.say(.taku, "ありがとう、ずんだもん。おかげで、最後まで読めたよ")
+        await runner.say(.taku, "ありがとう、ずんだもん。おかげで、最後まで読めたよ", mood: .smile)
         await runner.say(.taku, "……ちっちゃいころさ、この図書館で、本を読み聞かせしてくれるおばあちゃんがいたんだ")
         await runner.say(.taku, "ぼくが本を好きになったの、その人のおかげなんだ")
         await runner.say(.fumi, "…………")
@@ -385,7 +385,9 @@ struct Chapter1Events {
         story.take(.tatteredBook)
         story.take(.ticketBookmark)
         await library.ascendTaku()
-        await runner.say(.zunda, "……行っちゃったのだ")
+        await runner.say(.zunda, "……行っちゃったのだ", mood: .quiet)
+        await runner.say(.zunda, "おフミさん。あの子が言ってた、読み聞かせのおばあちゃんって……")
+        await runner.say(.fumi, "あのころは、まだおばあちゃんじゃなかったんだけどねえ", mood: .smile)
         await runner.say(.fumi, "その本、ちゃんとした版が棚にあるわよ。……気になる？")
         await runner.say(.zunda, "き、気にならないのだ！ 結末はもう知ってるのだ！")
         await runner.blackOut(true, duration: 1.2)

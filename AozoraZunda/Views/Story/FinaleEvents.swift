@@ -326,6 +326,7 @@ struct FinaleEvents {
         await runner.blackOut(true, duration: 1.0)
         closeBook()
         runner.passageSource = ""
+        library.placePlayer(column: 8.5, row: 9.6)
         library.showHaru()
         await runner.blackOut(false, duration: 1.0)
         await readAloud()
@@ -351,7 +352,7 @@ struct FinaleEvents {
         await runner.say(.zunda, "な、なんでもないのだ。……字が、にじんで見えるだけなのだ")
         await runner.say(.fumi, "ゆっくりでいいのよ。……ちゃんと、聞いてるから")
         await runner.say(.zunda, "……………")
-        await runner.say(.zunda, "……最後まで、読むのだ")
+        await runner.say(.zunda, "……最後まで、読むのだ", mood: .quiet)
         await runner.readPictureBook(Self.readingLast)
         await runner.say(.zunda, "……おしまい、なのだ")
         story.set(.finaleReadToEnd)
@@ -361,12 +362,14 @@ struct FinaleEvents {
     /// はるが本を返して、約束の感想を伝える。ずんだもんもカードを渡す
     private func impressions() async {
         await runner.say(.haru, "おフミさん。……本、かえします")
-        await runner.say(.fumi, "……はい。たしかに、お返しいただきました")
+        await runner.say(.fumi, "……はい。たしかに、お返しいただきました", mood: .quiet)
+        await runner.say(.haru, "……ハコベ。おフミさん、また、わたしの席に飾ってくれたの？", mood: .smile)
+        await runner.say(.fumi, "ええ。今朝、いちばん大きいのを摘んできたの", mood: .smile)
         await runner.say(.haru, "それから……感想。約束してたから")
         await runner.say(.haru, "子狐が、まちがえてほんとうのお手々を出しちゃったところ、どきどきした。でも、帽子屋さんが手袋をくれて、すごくうれしかった")
         await runner.say(.haru, "窓の唄のところで、お母さんのこと、思いだした")
-        await runner.say(.haru, "「ほんとうに人間はいいものかしら」って。……いいものだったよ。おフミさんも、ずんだもんちゃんも")
-        await runner.say(.fumi, "…………ありがとう。いちばん、聞きたかった感想だわ")
+        await runner.say(.haru, "「ほんとうに人間はいいものかしら」って。……いいものだったよ。おフミさんも、ずんだもんちゃんも", mood: .smile)
+        await runner.say(.fumi, "…………ありがとう。いちばん、聞きたかった感想だわ", mood: .smile)
         library.makeHaruHappy()
         await runner.say(.zunda, "お、おフミさん。……ずんだもんからも、あるのだ")
         await runner.say(.zunda, "机の引き出しにしまってた、カード。……つづき、今なら書けるのだ")
@@ -391,8 +394,8 @@ struct FinaleEvents {
         story.take(.lendingCard)
         story.set(.finaleFumiPassed)
         await library.ascendFumiAndHaru()
-        await runner.say(.zunda, "……おフミさん……")
-        await runner.say(.zunda, "……いっちゃったのだ。……最後まで、ずんだ餅の話だったのだ")
+        await runner.say(.zunda, "……おフミさん……", mood: .quiet)
+        await runner.say(.zunda, "……いっちゃったのだ。……最後まで、ずんだ餅の話だったのだ", mood: .quiet)
         story.set(.finaleCleared)
         await runner.blackOut(true, duration: 1.4)
         await runner.chapterTitle("終章 おわり", "最後まで読むのだ")
@@ -405,18 +408,22 @@ struct FinaleEvents {
     /// 朝の図書室。ひとり残ったずんだもん
     private func morning() async {
         await runner.blackOut(true, duration: 0.6)
+        library.placePlayer(column: 8, row: 9.6)
         library.makeMorning()
         await runner.chapterTitle("エピローグ", "今日はどれから読むのだ")
         await runner.blackOut(false, duration: 1.4)
         await runner.say(.zunda, "……朝なのだ。雨、やんだのだ")
-        await runner.say(.zunda, "……しずかなのだ。カウンターに、だれもいないのだ")
-        await runner.say(.zunda, "おフミさんの声がしないと……図書室って、こんなに広かったのだ")
-        await runner.say(.zunda, "………………")
-        await runner.say(.zunda, "……よし、なのだ")
+        await runner.say(.zunda, "おフミさん、ずんだ餅を持ってきたのだ。どっちがいいのだ？")
+        await runner.wait(1.1)
+        await runner.say(.zunda, "……大きいほう、取っておくのだ", mood: .quiet)
+        await runner.say(.zunda, "おフミさんの声がしないと……図書室って、こんなに広かったのだ", mood: .quiet)
+        await runner.wait(1.2)
+        await runner.say(.zunda, "……よし。まず、花の水を替えるのだ")
     }
 
     private func epilogueEnding() async {
         await runner.blackOut(true, duration: 0.8)
+        library.placePlayer(column: 8, row: 10.2)
         await runner.narrate("ずんだもんは、本棚から本を山ほど抜き出して、\n床にどさっと積み上げたのだ。")
         await runner.blackOut(false, duration: 0.8)
         await runner.say(.zunda, "『走れメロス』、『吾輩は猫である』、『銀河鉄道の夜』、『注文の多い料理店』、それから『手袋を買いに』……")
@@ -426,7 +433,8 @@ struct FinaleEvents {
         await runner.wait(1.4)
         await runner.say(.newcomer, "……あの。ここ、本を読んでもいいところ？")
         await runner.say(.zunda, "…………！")
-        await runner.say(.zunda, "い、いらっしゃいなのだ！ 夜間司書の、ずんだもんなのだ！")
+        await runner.say(.zunda, "い、いらっしゃいなのだ！ 夜間司書の、ずんだもんなのだ！", mood: .smile)
+        await runner.say(.zunda, "あのね、ずんだ餅がふたつあるのだ。……大きいほう、あげるのだ！", mood: .smile)
         story.set(.epilogueCleared)
         await runner.blackOut(true, duration: 1.4)
         await runner.chapterTitle("おしまい", "あおぞら夜間図書室")
@@ -436,9 +444,20 @@ struct FinaleEvents {
 
     // MARK: - クリアのあと
 
-    func talkToNewcomer() async {
+    func talkToNewcomer(recent: LibraryBook?) async {
         await runner.say(.newcomer, "ぼく、読みかけの本があって……どこにあるか、わからなくなっちゃったんだ")
         await runner.say(.zunda, "まかせるのだ。夜間司書のずんだもんが、さがしてあげるのだ")
+        if let recent {
+            let title = recent.book.title
+            let name = title.count > 20 ? String(title.prefix(19)) + "…" : title
+            await runner.say(.newcomer, "司書さんも、本を読むの？")
+            await runner.say(.zunda, "うん。最近は『\(name)』を読んだのだ", mood: .smile)
+            if recent.progress >= 1 {
+                await runner.say(.newcomer, "じゃあ、ぼくが読み終わったら、ふたりで感想を言いっこしようよ", mood: .smile)
+            } else {
+                await runner.say(.zunda, "ぼくもまだ途中なのだ。……一緒に、つづきを読もうか？")
+            }
+        }
         let choice = await runner.choose(.newcomer, "……ほんと？ ありがとう", ["またね", "はじめから あそぶ"])
         if choice == 1 {
             let confirm = await runner.choose(.zunda, "ストーリーの進み具合を消して、序章からはじめるのだ？", ["はじめから", "やめておく"])

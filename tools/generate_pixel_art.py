@@ -93,14 +93,17 @@ def floor_tile(variant):
     """板張りの床。variant で継ぎ目の位置を変える"""
     rng = random.Random(100 + variant)
     image = new(TILE, TILE, FLOOR)
-    for plank in range(4):
-        y = plank * 4
-        rect(image, 0, y + 3, TILE - 1, y + 3, FLOOR_DARK)
-        seam = (plank * 7 + variant * 5) % TILE
-        rect(image, seam, y, seam, y + 2, FLOOR_DARK)
-        for _ in range(2):
-            gx = rng.randrange(TILE)
-            image.putpixel((gx, y + rng.randrange(3)), FLOOR_LIGHT)
+    for plank in range(2):
+        y = plank * 8
+        rect(image, 0, y, 15, y + 6, rgb(0xCFA27A if plank else 0xC99A74))
+        rect(image, 0, y + 7, 15, y + 7, rgb(0xB58769))
+        rect(image, 0, y, 15, y, rgb(0xD7AC85))
+        if variant == plank:
+            seam = 3 + plank * 9
+            rect(image, seam, y, seam, y + 6, rgb(0xB58769))
+        x = rng.randrange(10)
+        rect(image, x, y + 3, x + 4, y + 3, rgb(0xC19370))
+        rect(image, x + 2, y + 4, x + 3, y + 4, FLOOR_LIGHT)
     return image
 
 
@@ -163,6 +166,13 @@ def clock():
 # MARK: - 家具
 
 
+ARCHIVE_COLORS = [
+    (rgb(0xB45849), rgb(0x703844)), (rgb(0x568784), rgb(0x314658)),
+    (rgb(0xD29A51), rgb(0x91563A)), (rgb(0x79709A), rgb(0x483F61)),
+    (rgb(0xBBA47B), rgb(0x806452)), (rgb(0x758354), rgb(0x424F42)),
+]
+
+
 def bookshelf(seed, filled=True):
     """本がぎっしり詰まった本棚（2x2マス）。filled=False で空の本棚（部屋で本を後から描き足す）"""
     rng = random.Random(seed)
@@ -173,17 +183,28 @@ def bookshelf(seed, filled=True):
     rect(image, width - 1, 0, width - 1, height - 1, OUTLINE)
     rect(image, 0, height - 1, width - 1, height - 1, OUTLINE)
 
+    rect(image, 1, 0, 30, 0, WOOD_HIGHLIGHT)
+    for x in (1, 30):
+        rect(image, x, 2, x, 29, WOOD)
+        for y in (2, 29):
+            image.putpixel((x, y), RUG_GOLD)
     shelf_tops = [3, 12, 21]
     for top in shelf_tops:
         bottom = top + 7
         rect(image, 2, top, width - 3, bottom, rgb(0x3A2418))
         x = 2
+        if filled and top == shelf_tops[seed % 3]:
+            for i, w in enumerate([8, 6, 7]):
+                y = bottom - i * 2
+                rect(image, 2, y, w, y, ARCHIVE_COLORS[i][0])
+                rect(image, 3, y - 1, w, y - 1, CREAM_DARK)
+            x = 10
         while filled and x < width - 2:
             book_width = rng.choice([2, 2, 3, 3, 4])
             if x + book_width > width - 2:
                 book_width = width - 2 - x
             book_height = rng.choice([5, 6, 6, 7, 7])
-            color, shade = rng.choice(BOOK_COLORS)
+            color, shade = rng.choice(ARCHIVE_COLORS)
             leaning_gap = rng.random() < 0.08
             if not leaning_gap:
                 rect(image, x, bottom - book_height + 1, x + book_width - 1, bottom, color)
@@ -210,6 +231,14 @@ def counter():
     rect(image, 0, height - 1, width - 1, height - 1, OUTLINE)
     rect(image, 0, 0, 0, height - 1, OUTLINE)
     rect(image, width - 1, 0, width - 1, height - 1, OUTLINE)
+    rect(image, 1, 8, 46, 9, WOOD_DARK)
+    rect(image, 1, 21, 46, 21, WOOD_HIGHLIGHT)
+    rect(image, 1, 22, 46, 22, WOOD_DARK)
+    for x in (3, 13, 23, 33, 43):
+        rect(image, x, 10, x, 19, WOOD_DARK)
+    rect(image, 19, 12, 28, 17, WOOD_DARK)
+    rect(image, 20, 13, 27, 16, RUG_GOLD)
+    rect(image, 22, 14, 25, 14, WOOD_DARK)
     # カウンターの上の本と呼び鈴
     rect(image, 30, 2, 36, 4, BOOK_COLORS[1][0])
     rect(image, 30, 5, 36, 5, BOOK_COLORS[1][1])
@@ -290,8 +319,21 @@ def rug(width_tiles, height_tiles, colors=(RUG, RUG_DARK, RUG_GOLD)):
     rect(image, 2, 2, width - 3, height - 3, base)
     rect(image, 4, 4, width - 5, height - 5, accent)
     rect(image, 5, 5, width - 6, height - 6, base)
+    draw = ImageDraw.Draw(image)
+    for x in (5, width - 6):
+        for y in (5, height - 6):
+            draw.polygon([(x-3,y),(x,y-3),(x+3,y),(x,y+3)], dark, accent)
+    if height >= 48:
+        cx, cy = width // 2, height // 2
+        for radius, color in [(15, dark), (12, accent), (10, base)]:
+            draw.polygon([(cx-radius,cy),(cx,cy-radius),(cx+radius,cy),(cx,cy+radius)], color)
+        for dx, dy in [(-7,0),(7,0),(0,-7),(0,7)]:
+            draw.line((cx,cy,cx+dx,cy+dy), accent)
+        draw.rectangle((cx-2,cy-2,cx+2,cy+2), accent)
     for y in range(10, height - 10, 8):
         for x in range(10 + (y // 8 % 2) * 4, width - 10, 8):
+            if abs(x - width // 2) + abs(y - height // 2) < 18:
+                continue
             image.putpixel((x, y), dark)
             image.putpixel((x + 1, y), accent)
     return image
@@ -684,6 +726,10 @@ def build_sprites():
     sprites["bookshelf_empty"] = bookshelf(seed=0, filled=False)
     for index, label in enumerate(SHELF_LABELS):
         sprites[f"sign_{index}"] = sign(label)
+    import library_portraits
+    import story_faces
+    sprites.update(story_faces.sprites())
+    sprites.update(library_portraits.sprites())
     sprites.update(player_frames())
     sprites.update(librarian_frames())
     return sprites

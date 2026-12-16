@@ -78,6 +78,7 @@ struct TownView: View {
         }
         .overlay {
             StoryOverlay(runner: runner)
+                .onPreferenceChange(DialogueHeightKey.self) { scene.dialogueHeight = $0 }
         }
         .onAppear(perform: refreshScene)
         .onChange(of: errands.carrying) { refreshScene() }

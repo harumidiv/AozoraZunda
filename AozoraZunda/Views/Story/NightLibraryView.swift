@@ -3,6 +3,7 @@ import SwiftUI
 /// 雨の夜だけ開く図書室。歩き回って幽霊と話し、ストーリーを進める。
 /// 第1章からは、本の中（『走れメロス』『吾輩は猫である』『銀河鉄道の夜』の世界）にも入る
 struct NightLibraryView: View {
+    @Environment(LibraryStore.self) private var bookshelf
     let story: StoryStore
     /// ずんだもんの部屋へ帰る
     let leave: () -> Void
@@ -232,6 +233,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     SunMeter(clock: melosScene.clock)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -246,6 +248,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     NoteMeter(progress: nekoScene.progress)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -253,7 +256,7 @@ struct NightLibraryView: View {
             } else if let gingaScene {
                 WalkGameView(
                     scene: gingaScene,
-                    idleMessage: Chapter3Events.bookObjective(story, isCarrying: gingaScene.isCarryingLetter),
+                    idleMessage: Chapter3Events.bookObjective(story, scene: gingaScene),
                     isInputEnabled: isInputEnabled
                 ) { interactable in
                     interactInGinga(with: interactable)
@@ -268,6 +271,7 @@ struct NightLibraryView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     ReadAlongMeter(progress: yamanekoScene.progress)
+                        .opacity(isInputEnabled ? 1 : 0)
                         .padding(.top, 64)
                         .padding(.trailing, 16)
                         .allowsHitTesting(false)
@@ -334,6 +338,14 @@ struct NightLibraryView: View {
         }
         .overlay {
             StoryOverlay(runner: runner)
+                .onPreferenceChange(DialogueHeightKey.self) { height in
+                    scene.dialogueHeight = height
+                    melosScene?.dialogueHeight = height
+                    nekoScene?.dialogueHeight = height
+                    gingaScene?.dialogueHeight = height
+                    yamanekoScene?.dialogueHeight = height
+                    tebukuroScene?.dialogueHeight = height
+                }
         }
         .onAppear {
             switch chapter {
@@ -403,7 +415,7 @@ struct NightLibraryView: View {
             case .cardBox: await chapter5.cardBox()
             case .shadow: await chapter5.shadow()
             case .haru: await finale.talkToHaru()
-            case .newcomer: await finale.talkToNewcomer()
+            case .newcomer: await finale.talkToNewcomer(recent: bookshelf.sortedBooks.first { $0.progress > 0 })
             case .bookshelf(let index):
                 switch chapter {
                 case .chapter5 where index == NightLibraryInteractable.cornerShelf:

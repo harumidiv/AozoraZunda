@@ -167,7 +167,7 @@ struct Chapter4Events {
         await runner.say(.zunda, "おまたせなのだ。パン屋のミツさんの、あんパンなのだ")
         story.take(.anpan)
         await runner.say(.taichi, "これこれ！ この、まんなかのへこみ！ ……ジロ、半分こな")
-        await runner.say(.jiro, "……うん。……おいしい")
+        await runner.say(.jiro, "……うん。……おいしい", mood: .smile)
         await runner.say(.taichi, "……ジロの声、さっきより聞こえる！")
         await runner.say(.jiro, "にいちゃん、ほっぺに、あんこついてる")
         await runner.say(.zunda, "（ほんとうに、ちょっとだけはっきりしたのだ）")
@@ -301,7 +301,7 @@ struct Chapter4Events {
         switch index {
         case 0:
             await runner.say(.taichi, "大歓迎だって！ おれたち両方兼ねてる！")
-            await runner.say(.jiro, "……ぼくらは両方兼ねてるから。……ふふ")
+            await runner.say(.jiro, "……ぼくらは両方兼ねてるから。……ふふ", mood: .smile)
             await runner.say(.zunda, "笑ったのだ。ジロ、今、笑ったのだ")
         case 1:
             await runner.say(.jiro, "……一々、こらえて下さい。……にいちゃん、がまんだよ")
@@ -400,7 +400,7 @@ struct Chapter4Events {
         await runner.say(.taichi, "よーし、読み合わせ、はじめるぞ！ おれは紳士の役！ ジロとずんだもんは、扉の向こうの子分の役な！")
         await runner.quote("「いや、わざわざご苦労です。\n大へん結構にできました。\nさあさあおなかにおはいりください。」")
         await runner.say(.taichi, "「うわあ。」がたがたがたがた。")
-        await runner.say(.jiro, "「うわあ。」がたがたがたがた。")
+        await runner.say(.jiro, "「うわあ。」がたがたがたがた。", mood: .quiet)
         await runner.narrate("扉の向こうの声は、ずんだもんの番なのだ。")
         await performLine(
             prompt: "（扉の向こうで、子分がこそこそ話すのだ）",
@@ -424,7 +424,7 @@ struct Chapter4Events {
             answer: 1
         )
         await runner.say(.taichi, "「うわあ。」")
-        await runner.say(.jiro, "「うわあ。」")
+        await runner.say(.jiro, "「うわあ。」", mood: .quiet)
         await runner.narrate("二人は泣いて泣いて泣いて泣いて泣きました。")
         await runner.say(.zunda, "（このあとは……たしか……）")
         await performLine(
@@ -442,9 +442,9 @@ struct Chapter4Events {
         await scene.vanishRestaurant()
         story.set(.chapter4Escaped)
         await runner.say(.taichi, "……ぷっ")
-        await runner.say(.jiro, "……ふふっ")
+        await runner.say(.jiro, "……ふふっ", mood: .smile)
         await scene.brothersLaugh()
-        await runner.say(.taichi, "あはははは！ ずんだもん、顔！ クリームでぐしゃぐしゃ！ 紙くずみたい！")
+        await runner.say(.taichi, "あはははは！ ずんだもん、顔！ クリームでぐしゃぐしゃ！ 紙くずみたい！", mood: .smile)
         await runner.say(.jiro, "あはは！ にいちゃんもだよ！ 「わん、わん、ぐゎあ」って、ずんだもんちゃん、本気だった！")
         await runner.say(.zunda, "わ、笑うななのだ！ ……ぷふっ。あはははは！")
         await runner.say(.taichi, "……ジロ。声、ちゃんと聞こえる")
@@ -465,7 +465,7 @@ struct Chapter4Events {
                 return
             }
             await runner.say(.wildcat, options[choice])
-            await runner.say(.taichi, "あはは、ちがうって！ ずんだもん、ちゃんと本読んだ？")
+            await runner.say(.taichi, "あはは、ちがうって！ ずんだもん、ちゃんと本読んだ？", mood: .smile)
             await runner.say(.zunda, "うう……もう一回なのだ")
         }
     }
@@ -474,11 +474,11 @@ struct Chapter4Events {
 
     private func farewell() async {
         library.makeBrothersClear()
-        await runner.say(.taichi, "あー、笑った！ 腹へってたの、忘れてた")
+        await runner.say(.taichi, "あー、笑った！ 腹へってたの、忘れてた", mood: .smile)
         await runner.say(.jiro, "にいちゃん。ぼく、もう、先に行かなくていいみたい")
         await runner.say(.taichi, "……うん。一緒に行こう。いつもみたいに、二人で")
-        await runner.say(.taichi, "ずんだもん、ありがとな！ 子分の役、最高だった！")
-        await runner.say(.jiro, "ずんだもんちゃんの「わん、わん、ぐゎあ」、ずっと忘れないよ")
+        await runner.say(.taichi, "ずんだもん、ありがとな！ 子分の役、最高だった！", mood: .smile)
+        await runner.say(.jiro, "ずんだもんちゃんの「わん、わん、ぐゎあ」、ずっと忘れないよ", mood: .smile)
         await runner.say(.zunda, "そ、それは忘れてほしいのだ……！")
         story.set(.chapter4BrothersPassed)
         await library.ascendBrothers()
@@ -488,7 +488,9 @@ struct Chapter4Events {
         await runner.say(.fumi, "あら！ 今の、もう一回言って？")
         await runner.say(.zunda, "い、言ってないのだ！ 空耳なのだ！")
         await runner.say(.fumi, "ふふふ。……ああ、笑ったらおなかすいちゃった。ずんだ餅、ない？")
-        await runner.say(.zunda, "山猫軒の黒い台に置いてきたのだ")
+        await runner.say(.zunda, "山猫軒の黒い台に置いてきたのだ。……あっ、指が！", mood: .quiet)
+        await runner.say(.zunda, "おフミさんの手の向こうに、本の字が読めるのだ")
+        await runner.say(.fumi, "じゃあ、読んでみて。今度はわたしが聞く係ね", mood: .smile)
         await runner.blackOut(true, duration: 1.2)
         await runner.narrate("その夜、ずんだもんは、\n部屋でこっそり声に出して本を読んでみたのだ。")
         await runner.narrate("……ひとりだと、ちょっとさみしかったのだ。")

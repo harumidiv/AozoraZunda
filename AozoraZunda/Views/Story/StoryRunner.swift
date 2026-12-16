@@ -1,6 +1,10 @@
 import Observation
 import SwiftUI
 
+enum PortraitMood: String {
+    case normal, smile, quiet
+}
+
 /// 会話の話し手
 enum StorySpeaker {
     case zunda
@@ -36,6 +40,43 @@ enum StorySpeaker {
     case townsperson(Townsperson)
     /// 夜間図書室を歩き回っている幽霊
     case wanderer(NightWanderer)
+
+    func portrait(_ mood: PortraitMood) -> String {
+        let face: String = switch self {
+        case .zunda: "zunda"
+        case .fumi: "fumi"
+        case .unknown: "unknown"
+        case .child: "child"
+        case .taku: "taku"
+        case .melos: "melos"
+        case .selinuntius: "selinuntius"
+        case .tama: "tama"
+        case .mikeko: "mikeko"
+        case .sachi: "sachi"
+        case .author: "author"
+        case .giovanni: "giovanni"
+        case .campanella: "campanella"
+        case .conductor: "conductor"
+        case .birdCatcher: "birdCatcher"
+        case .lighthouseKeeper: "keeper"
+        case .taichi: "taichi"
+        case .jiro: "jiro"
+        case .wildcat: "wildcat"
+        case .haru: "haru"
+        case .foxMother: "foxMother"
+        case .foxChild: "foxChild"
+        case .hatter: "hatter"
+        case .newcomer: "newcomer"
+        case .townsperson(let person): person.rawValue
+        case .wanderer(let ghost): ghost.rawValue
+        }
+        let expression: PortraitMood = switch (self, mood) {
+        case (.zunda, _), (.fumi, _), (.haru, _), (.child, _), (.taku, _), (.sachi, _), (.jiro, _): mood
+        case (.melos, .quiet), (.tama, .smile), (.mikeko, .smile), (.taichi, .smile), (.newcomer, .smile): mood
+        default: .normal
+        }
+        return "sprite_face_\(face)_\(expression.rawValue)"
+    }
 
     var name: String {
         switch self {
@@ -123,7 +164,7 @@ struct PictureBook {
 struct StoryScreen: Identifiable {
     enum Kind {
         /// 話し手つきのセリフ
-        case line(StorySpeaker, String)
+        case line(StorySpeaker, String, PortraitMood)
         /// セリフのあとに選択肢を出す
         case choice(StorySpeaker, String, [String])
         /// 黒い画面に出す地の文
@@ -169,8 +210,8 @@ final class StoryRunner {
         }
     }
 
-    func say(_ speaker: StorySpeaker, _ text: String) async {
-        _ = await present(.line(speaker, text))
+    func say(_ speaker: StorySpeaker, _ text: String, mood: PortraitMood = .normal) async {
+        _ = await present(.line(speaker, text, mood))
     }
 
     /// 選択肢を出し、選ばれた番号を返す
