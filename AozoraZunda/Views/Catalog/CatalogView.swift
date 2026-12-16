@@ -13,7 +13,7 @@ struct CatalogView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            WalkGameView(scene: scene, idleMessage: "行きたい場所をタップして歩こう。本棚や司書さんの前で「しらべる」。下の入口から町に出られる") { interactable in
+            WalkGameView(scene: scene, idleMessage: "行きたい場所をタップするか、押したまま指を動かして歩こう。本棚や司書さんの前で「しらべる」。下の入口から町に出られる") { interactable in
                 switch interactable {
                 case .shelf(let label):
                     path.append(ShelfRoute(label: label))

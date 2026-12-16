@@ -22,16 +22,11 @@ extension WalkInteractable {
 class WalkScene<Interactable: WalkInteractable>: SKScene {
     /// 移動入力（各成分 -1〜1。y は上が正）。キーボード操作用。入力があるとタップでの移動は取りやめる
     var moveInput: CGVector = .zero
-    /// 指が触れている位置（ビュー座標）。触れている間はその場所に向かって歩き続け、離すと最後に触れた場所まで歩く
-    var touchPoint: CGPoint? {
-        didSet {
-            if oldValue == nil {
-                // 新しくタップしたときは、同じ場所でも歩き直す
-                destinationCell = nil
-            }
-            updateDestinationFromTouch()
-        }
-    }
+    /// 仮想スティックの倒し具合（長さ 0〜1。y は上が正）。スティックを使っていないときは nil。
+    /// `stopWalking()` でも nil に戻るので、会話などで止められたことを操作側が知ることができる
+    private(set) var stickInput: CGVector?
+    /// スティックで横に歩いているか。斜め 45 度付近で向きが細かく入れ替わらないように覚えておく
+    private var isStickHorizontal = true
     /// 調べられるものの前に立ったとき・離れたときに呼ばれる
     var onFocusChange: ((Interactable?) -> Void)?
     private(set) var focus: Interactable?
@@ -62,6 +57,8 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
     private static var walkSpeed: CGFloat { 72 }
     /// タップした場所へ向かうときの速さ（距離に関係なく一定）。1秒で約20マス
     private static var tapWalkSpeed: CGFloat { 320 }
+    /// 仮想スティックをいっぱいに倒したときの速さ。1秒で約10マス
+    private static var stickWalkSpeed: CGFloat { 160 }
 
     private let world = SKNode()
     private let player = SKSpriteNode()
@@ -112,7 +109,7 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
     private var walkableGrid: [Bool]?
     /// これから通る地点（シーン座標）。先頭から順に歩く
     private var path: [CGPoint] = []
-    /// いま向かっている目的地の格子。同じ目的地なら経路を探し直さない
+    /// いま向かっている目的地の格子
     private var destinationCell: GridCell?
     /// 経路に沿って歩いているのに進めていない時間。引っかかったら諦める
     private var stuckTime: TimeInterval = 0
@@ -283,7 +280,7 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
 
     /// 地図の上を動くノード（歩き回るキャラクター）の足元に、一緒に動く調べられる範囲を付ける。
     /// 大きさはマス単位、吹き出しは足元から anchorRise ドット上に出す
-    func addZone(following node: SKNode, width: CGFloat, height: CGFloat, interactable: Interactable, anchorRise: CGFloat = 26) {
+    func addZone(following node: SKNode, width: CGFloat, height: CGFloat, interactable: Interactable, anchorRise: CGFloat = 18) {
         var zone = Zone(
             rect: CGRect(x: 0, y: 0, width: width * Self.tile, height: height * Self.tile),
             interactable: interactable,
@@ -387,11 +384,11 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         var velocity = CGVector.zero
         if length > 0.15 {
             // キーボードで動かしたらタップでの移動はやめる
-            if !path.isEmpty || touchPoint != nil { stopWalking() }
+            if !path.isEmpty || stickInput != nil { stopWalking() }
             velocity = CGVector(dx: input.dx * Self.walkSpeed, dy: input.dy * Self.walkSpeed)
+        } else if let stickInput {
+            velocity = stickVelocity(for: stickInput)
         } else {
-            // 指を置いたまま画面が動いたときも、指の下の場所を目指す
-            updateDestinationFromTouch()
             velocity = pathVelocity(delta: delta)
         }
         player.physicsBody?.velocity = velocity
@@ -528,20 +525,67 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         }
     }
 
+    // MARK: - Virtual stick
+
+    /// 仮想スティックを倒す。タップした場所へ歩いている途中なら、そちらは取りやめる
+    func moveStick(_ input: CGVector) {
+        if stickInput == nil {
+            stopWalking()
+            isStickHorizontal = abs(input.dx) >= abs(input.dy)
+        }
+        stickInput = input
+    }
+
+    /// 仮想スティックから指を離す。タップした場所への移動は続ける
+    func releaseStick() {
+        stickInput = nil
+    }
+
+    /// スティックを倒した方向へ歩く速度。斜めには歩かず、縦横のうち強いほうへ進む
+    private func stickVelocity(for input: CGVector) -> CGVector {
+        let tilt = min(1, hypot(input.dx, input.dy))
+        guard tilt > 0.15 else { return .zero }
+        // もう一方の向きがはっきり強くなるまでは、いまの向きを保つ
+        let horizontal = abs(input.dx), vertical = abs(input.dy)
+        if isStickHorizontal ? vertical > horizontal * 1.2 : horizontal > vertical * 1.2 {
+            isStickHorizontal.toggle()
+        }
+        let alongX = CGVector(dx: input.dx < 0 ? -1 : 1, dy: 0)
+        let alongY = CGVector(dx: 0, dy: input.dy < 0 ? -1 : 1)
+        var direction = isStickHorizontal ? alongX : alongY
+        let other = isStickHorizontal ? alongY : alongX
+        // 壁や家具に突き当たったら、斜めに倒しているぶんの向きへ沿って歩く
+        let otherTilt = isStickHorizontal ? vertical : horizontal
+        if otherTilt > tilt * 0.3, isBlocked(toward: direction), !isBlocked(toward: other) {
+            direction = other
+        }
+        // 少し倒すとゆっくり、いっぱいに倒すと速く歩く
+        let speed = Self.walkSpeed + (Self.stickWalkSpeed - Self.walkSpeed) * tilt
+        return CGVector(dx: direction.dx * speed, dy: direction.dy * speed)
+    }
+
+    /// すぐ先に障害物があって進めないか。壁に触れて横に歩けるよう、足元の当たり判定よりわずかに小さい範囲で調べる
+    private func isBlocked(toward direction: CGVector) -> Bool {
+        let feet = player.position
+        let rect = CGRect(x: feet.x - 4.5 + direction.dx * 2, y: feet.y + 0.5 + direction.dy * 2, width: 9, height: 5)
+        return obstacles.values.contains { $0.rect.intersects(rect) }
+    }
+
     // MARK: - Tap-to-walk
 
-    /// タップでの移動をやめてその場に止まる
+    /// タップや仮想スティックでの移動をやめてその場に止まる
     func stopWalking() {
-        touchPoint = nil
+        stickInput = nil
         path = []
         destinationCell = nil
         destinationMarker.isHidden = true
         player.physicsBody?.velocity = .zero
     }
 
-    private func updateDestinationFromTouch() {
-        guard let touchPoint, view != nil else { return }
-        walk(to: convertPoint(fromView: touchPoint))
+    /// タップした場所（ビュー座標）へ歩く
+    func walk(toViewPoint point: CGPoint) {
+        guard view != nil else { return }
+        walk(to: convertPoint(fromView: point))
     }
 
     /// いま金色の印が出る場所へ。閉じた扉を飛び越えず、通常の移動と同じ経路を使う。
@@ -588,7 +632,6 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
             goalPoint = CGPoint(x: zone.rect.midX, y: zone.rect.midY)
         }
         guard let goal = nearestWalkableCell(to: cell(containing: goalPoint)) else { return }
-        guard goal != destinationCell else { return }
 
         let start = player.position
         guard let startCell = nearestWalkableCell(to: cell(containing: start)),
@@ -640,7 +683,7 @@ class WalkScene<Interactable: WalkInteractable>: SKScene {
         } else {
             stuckTime = 0
         }
-        if stuckTime > 0.4 && touchPoint == nil {
+        if stuckTime > 0.4 {
             stopWalking()
             return .zero
         }

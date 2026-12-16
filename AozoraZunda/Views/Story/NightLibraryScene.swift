@@ -235,7 +235,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
 
         if !flags.contains(.prologueChildPassed) {
             setUpGhost(child, frames: ["child_cry_0", "child_cry_1"], at: point(column: 3, row: 11))
-            addZone(column: 2, row: 11.2, width: 2, height: 1.5, interactable: .child, anchor: (3, 9.6))
+            addZone(column: 2, row: 11.2, width: 2, height: 1.5, interactable: .child, anchor: (3, 10.0))
         }
 
         if flags.contains(.prologueChildPassed) && !flags.contains(.prologueFoundBookmark) {
@@ -245,7 +245,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         // 第1章: 閲覧机にタクがいる
         if flags.contains(.prologueCleared) && !flags.contains(.chapter1Cleared) {
             setUpGhost(taku, frames: ["taku_normal_0", "taku_normal_1"], at: point(column: 3, row: 7.1))
-            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .taku, anchor: (3, 5.7))
+            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .taku, anchor: (3, 5.95))
             if flags.contains(.chapter1AskedBookmark) && !flags.contains(.chapter1FoundBookmark) {
                 showTakuBookmarkSparkle()
             }
@@ -254,14 +254,14 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         // 第2章: 閲覧机の上に猫の幽霊タマがいる
         if flags.contains(.chapter1Cleared) && !flags.contains(.chapter2TamaPassed) {
             setUpGhost(tama, frames: ["tama_0", "tama_1"], at: point(column: 3, row: 7.4))
-            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .tama, anchor: (3, 6.0))
+            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .tama, anchor: (3, 6.4))
         }
 
         // 第3章: 閲覧机に、手紙を持った少女の幽霊サチがいる
         if flags.contains(.chapter2Cleared) && !flags.contains(.chapter3SachiPassed) {
             let frames = flags.contains(.chapter3LetterDelivered) ? ["sachi_happy_0", "sachi_happy_1"] : ["sachi_normal_0", "sachi_normal_1"]
             setUpGhost(sachi, frames: frames, at: point(column: 3, row: 7.1))
-            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .sachi, anchor: (3, 5.7))
+            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .sachi, anchor: (3, 5.95))
         }
 
         // 第4章: 閲覧机に、食いしん坊の兄弟がいる（弟のジロは消えかけている）
@@ -273,7 +273,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
             } else {
                 jiro.alpha = 0.3
             }
-            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .brothers, anchor: (3.1, 5.7))
+            addZone(column: 1.5, row: 8.3, width: 3, height: 1.3, interactable: .brothers, anchor: (3.1, 5.95))
         }
 
         // 第5章から: カウンターの貸出カードの箱を調べられる
@@ -342,7 +342,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     }
 
     private func showFumiZone() {
-        addZone(column: 6, row: 8.4, width: 4, height: 1.8, interactable: .fumi, anchor: (8, 5.9))
+        addZone(column: 6, row: 8.4, width: 4, height: 1.8, interactable: .fumi, anchor: (8, 6.15))
     }
 
     /// おフミさんがすうっと現れる
@@ -463,7 +463,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
         shadowGirl.childNode(withName: "shine")?.alpha = 0.3
         shadowGirl.alpha = 0
         shadowGirl.run(.fadeAlpha(to: 0.75, duration: 1.2))
-        addZone(column: 11.0, row: 8.0, width: 2.8, height: 1.7, interactable: .shadow, anchor: (13, 7.0))
+        addZone(column: 11.0, row: 8.0, width: 2.8, height: 1.7, interactable: .shadow, anchor: (13, 7.55))
     }
 
     /// 近づくと、影はふっと消える
@@ -479,7 +479,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     func showHaru() {
         guard haru.parent == nil else { return }
         setUpGhost(haru, frames: ["haru_normal_0", "haru_normal_1"], at: point(column: 5.2, row: 9.6))
-        addZone(column: 4.2, row: 10.1, width: 1.8, height: 1.3, interactable: .haru, anchor: (5.2, 8.2))
+        addZone(column: 4.2, row: 10.1, width: 1.8, height: 1.3, interactable: .haru, anchor: (5.2, 8.55))
     }
 
     func makeHaruHappy() {
@@ -534,7 +534,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
     func showNewcomer(animated: Bool) {
         guard newcomer.parent == nil else { return }
         setUpGhost(newcomer, frames: ["newcomer_0", "newcomer_1"], at: point(column: 10.4, row: 12.1))
-        addZone(column: 9.0, row: 10.6, width: 1.4, height: 1.2, interactable: .newcomer, anchor: (10.4, 10.7))
+        addZone(column: 9.0, row: 10.6, width: 1.4, height: 1.2, interactable: .newcomer, anchor: (10.4, 11.05))
         if animated {
             newcomer.alpha = 0
             newcomer.run(.fadeAlpha(to: 0.92, duration: 1.6))
@@ -561,7 +561,7 @@ final class NightLibraryScene: WalkScene<NightLibraryInteractable> {
             }
             body.addChild(ghost)
             addToWorld(body)
-            addZone(following: body, width: 2.2, height: 1.4, interactable: .wanderer(wanderer))
+            addZone(following: body, width: 2.2, height: 1.4, interactable: .wanderer(wanderer), anchorRise: wanderer == .wisp ? 15 : 18)
 
             walkers.append(Walker(wanderer: wanderer, body: body, ghost: ghost, route: route))
         }
